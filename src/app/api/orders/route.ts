@@ -5,6 +5,7 @@ import {
   isFirebaseAdminConfigured,
 } from "@/lib/firebase-admin";
 import { CITIES } from "@/lib/constants";
+import { sendAdminOrderNotification } from "@/lib/email/admin-order-notification";
 import type { OnlinePaymentMethod, PaymentMethod } from "@/types";
 
 export const runtime = "nodejs";
@@ -153,6 +154,7 @@ export async function POST(request: Request) {
     };
 
     await orderRef.set(order);
+    await sendAdminOrderNotification(order);
 
     return NextResponse.json({
       order: {
