@@ -128,3 +128,16 @@ export async function updateFirestoreOrderStatus(
   await order.ref.update({ status });
   return normalizeOrder(order.id, { ...order.data(), status });
 }
+
+export async function deleteFirestoreOrder(id: string) {
+  if (!isFirebaseAdminConfigured()) {
+    throw new Error("Firebase Admin credentials are not configured.");
+  }
+  const orders = getFirebaseAdminDb().collection("orders");
+  const snapshot = await orders.where("id", "==", id).limit(1).get();
+  const ref = snapshot.docs[0]?.ref ?? orders.doc(id);
+  const existing = await ref.get();
+  if (!existing.exists) return false;
+  await ref.delete();
+  return true;
+}

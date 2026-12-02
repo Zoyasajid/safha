@@ -1227,6 +1227,41 @@ function Orders({
   mutate: (resource: string, method: string, body: unknown) => Promise<boolean>;
 }) {
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [deleting, setDeleting] = useState(false);
+  const visibleSelected = selectedIds.filter((id) =>
+    orders.some((order) => order.id === id),
+  );
+  const allSelected =
+    orders.length > 0 && visibleSelected.length === orders.length;
+  function toggleOrder(id: string) {
+    setSelectedIds((current) =>
+      current.includes(id)
+        ? current.filter((value) => value !== id)
+        : [...current, id],
+    );
+  }
+  function toggleAll() {
+    setSelectedIds(allSelected ? [] : orders.map((order) => order.id));
+  }
+  async function deleteSelected() {
+    if (visibleSelected.length === 0) return;
+    const count = visibleSelected.length;
+    if (
+      !window.confirm(
+        `Delete ${count} selected order${count === 1 ? "" : "s"} permanently? This cannot be undone.`,
+      )
+    )
+      return;
+    setDeleting(true);
+    const ok = await mutate("orders", "DELETE", { ids: visibleSelected });
+    setDeleting(false);
+    if (ok) {
+      setSelectedIds([]);
+      if (expandedOrderId && visibleSelected.includes(expandedOrderId))
+        setExpandedOrderId(null);
+    }
+  }
   const statuses = [
     "Pending",
     "Confirmed",
@@ -1243,10 +1278,46 @@ function Orders({
         title="Orders"
         description="Review, process, and update customer orders."
       />
+      {visibleSelected.length > 0 ? (
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm">
+          <span className="font-medium text-red-700">
+            {visibleSelected.length} order
+            {visibleSelected.length === 1 ? "" : "s"} selected
+          </span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => void deleteSelected()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Trash2 size={14} />
+              {deleting ? "Deleting…" : "Delete selected"}
+            </button>
+          </div>
+        </div>
+      ) : null}
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <table className="w-full min-w-[900px] text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-400">
             <tr>
+              <th className="w-10 py-3 pl-5">
+                <input
+                  type="checkbox"
+                  aria-label="Select all orders"
+                  checked={allSelected}
+                  disabled={orders.length === 0}
+                  onChange={toggleAll}
+                  className="h-4 w-4 cursor-pointer accent-[#d09830]"
+                />
+              </th>
               <th className="px-5 py-3">Order</th>
               <th className="px-5 py-3">Customer</th>
               <th className="px-5 py-3">Date</th>
@@ -1254,13 +1325,14 @@ function Orders({
               <th className="px-5 py-3">Total</th>
               <th className="px-5 py-3">Payment</th>
               <th className="px-5 py-3">Order status</th>
+              <th className="px-5 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
             {orders.length === 0 ? (
               <tr>
                 <td
-                  colSpan={7}
+                  colSpan={9}
                   className="px-5 py-10 text-center text-slate-500"
                 >
                   No orders have been placed yet.
@@ -1269,7 +1341,20 @@ function Orders({
             ) : (
               orders.map((order) => (
                 <Fragment key={order.id}>
-                  <tr className="border-t border-slate-100">
+                  <tr
+                    className={`border-t border-slate-100 ${
+                      visibleSelected.includes(order.id) ? "bg-red-50/40" : ""
+                    }`}
+                  >
+                    <td className="py-4 pl-5 align-top">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select order ${order.id}`}
+                        checked={visibleSelected.includes(order.id)}
+                        onChange={() => toggleOrder(order.id)}
+                        className="mt-0.5 h-4 w-4 cursor-pointer accent-[#d09830]"
+                      />
+                    </td>
                     <td className="px-5 py-4 font-semibold text-[#163b59]">
                       <p>{order.id}</p>
                       <button
@@ -1344,10 +1429,31 @@ function Orders({
                           ))}
                       </select>
                     </td>
+                    <td className="px-5 py-4 text-right">
+                      <button
+                        type="button"
+                        title="Delete order"
+                        aria-label={`Delete order ${order.id}`}
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              `Delete order ${order.id} permanently? This cannot be undone.`,
+                            )
+                          ) {
+                            if (expandedOrderId === order.id)
+                              setExpandedOrderId(null);
+                            void mutate("orders", "DELETE", { id: order.id });
+                          }
+                        }}
+                        className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </td>
                   </tr>
                   {expandedOrderId === order.id ? (
                     <tr className="border-t border-slate-100 bg-slate-50/70">
-                      <td colSpan={7} className="px-5 py-5">
+                      <td colSpan={9} className="px-5 py-5">
                         <div className="grid gap-6 md:grid-cols-3">
                           <section>
                             <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">

@@ -9,6 +9,7 @@ import {
 } from "@/lib/admin/firestore-authors";
 import { isFirebaseAdminConfigured } from "@/lib/firebase-admin";
 import {
+  deleteFirestoreOrder,
   isOrderStatus,
   readFirestoreOrders,
   updateFirestoreOrderStatus,
@@ -210,7 +211,26 @@ export async function DELETE(request: Request, ctx: Ctx) {
   const auth = await guard();
   if (!auth.ok) return auth.res;
   const { resource } = await ctx.params;
-  const { id } = (await request.json()) as { id?: string };
+  const { id, ids } = (await request.json()) as {
+    id?: string;
+    ids?: unknown;
+  };
+  if (resource === "orders") {
+    const orderIds = Array.isArray(ids)
+      ? ids.filter((value): value is string => typeof value === "string")
+      : id
+        ? [id]
+        : [];
+    if (orderIds.length === 0) return jsonError("Order id is required.");
+    try {
+      const results = await Promise.all(orderIds.map(deleteFirestoreOrder));
+      const deleted = results.filter(Boolean).length;
+      if (deleted === 0) return jsonError("Order not found.", 404);
+      return NextResponse.json({ ok: true, deleted });
+    } catch {
+      return jsonError("Unable to delete order.", 500);
+    }
+  }
   if (!id || resource === "settings")
     return jsonError("Record id is required.");
   if (resource === "authors") {
