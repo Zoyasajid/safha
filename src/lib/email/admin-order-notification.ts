@@ -42,7 +42,12 @@ function escapeHtml(value: string) {
 export async function sendAdminOrderNotification(order: NotificationOrder) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM_EMAIL;
-  const to = process.env.ORDER_NOTIFICATION_EMAIL;
+  // Strip whitespace and stray quotes that often sneak in when pasting into a
+  // hosting dashboard; Resend compares the recipient exactly.
+  const to = process.env.ORDER_NOTIFICATION_EMAIL?.trim()
+    .replace(/^["']|["']$/g, "")
+    .trim()
+    .toLowerCase();
 
   if (!apiKey || !from || !to) {
     console.warn(
@@ -124,7 +129,10 @@ Payment: ${payment}`;
       html,
     });
     if (error) {
-      console.error("Admin order notification failed:", error);
+      console.error(
+        `Admin order notification failed (to: ${JSON.stringify(to)}):`,
+        error,
+      );
     }
   } catch (error) {
     console.error("Admin order notification failed:", error);
