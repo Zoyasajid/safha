@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { SlidersHorizontal, X } from "lucide-react";
 import { BookGrid } from "@/components/books/book-grid";
 import { useAuthors } from "@/components/providers";
 import { Container } from "@/components/ui/container";
@@ -25,7 +26,16 @@ export function CatalogView({
   const [category, setCategory] = useState<string>("all");
   const [author, setAuthor] = useState("all");
   const [language, setLanguage] = useState("all");
-  const [maxPrice, setMaxPrice] = useState(2500);
+  const priceCeiling = useMemo(
+    () =>
+      Math.max(
+        500,
+        Math.ceil(Math.max(0, ...books.map((b) => b.price)) / 100) * 100,
+      ),
+    [books],
+  );
+  const [maxPrice, setMaxPrice] = useState(priceCeiling);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [sort, setSort] = useState<SortValue>("featured");
   const [inStock, setInStock] = useState(false);
 
@@ -46,6 +56,44 @@ export function CatalogView({
   }, [books, category, author, language, maxPrice, sort, inStock]);
 
   const authorIds = [...new Set(books.map((b) => b.authorId))];
+  const authorName = (id: string) =>
+    authors.find((a) => a.id === id)?.name ?? "Author";
+
+  const activeFilters = [
+    category !== "all" && {
+      key: "category",
+      label: categories.find((c) => c.slug === category)?.name ?? category,
+      clear: () => setCategory("all"),
+    },
+    author !== "all" && {
+      key: "author",
+      label: authorName(author),
+      clear: () => setAuthor("all"),
+    },
+    language !== "all" && {
+      key: "language",
+      label: language,
+      clear: () => setLanguage("all"),
+    },
+    maxPrice < priceCeiling && {
+      key: "price",
+      label: `Up to Rs. ${maxPrice.toLocaleString("en-PK")}`,
+      clear: () => setMaxPrice(priceCeiling),
+    },
+    inStock && {
+      key: "stock",
+      label: "In stock",
+      clear: () => setInStock(false),
+    },
+  ].filter(Boolean) as { key: string; label: string; clear: () => void }[];
+
+  function clearAll() {
+    setCategory("all");
+    setAuthor("all");
+    setLanguage("all");
+    setMaxPrice(priceCeiling);
+    setInStock(false);
+  }
 
   return (
     <div className="pb-20">
@@ -62,16 +110,28 @@ export function CatalogView({
           {description ? (
             <p className="mt-3 max-w-2xl text-ink-muted">{description}</p>
           ) : null}
-          <p className="mt-4 text-sm text-ink-muted">
-            {filtered.length} titles
-          </p>
         </Container>
       </div>
       <Container className="grid gap-10 pt-10 lg:grid-cols-[240px_1fr]">
-        <aside className="h-fit rounded-2xl border border-line bg-white/70 p-5">
-          <h2 className="text-xs uppercase tracking-[0.2em] text-ink-muted">
-            Filter
-          </h2>
+        <aside
+          className={`h-fit rounded-2xl border border-line bg-white/70 p-5 lg:sticky lg:top-24 lg:block ${
+            filtersOpen ? "block" : "hidden"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs uppercase tracking-[0.2em] text-ink-muted">
+              Filters
+            </h2>
+            {activeFilters.length ? (
+              <button
+                type="button"
+                onClick={clearAll}
+                className="text-xs font-medium text-gold hover:text-ink"
+              >
+                Clear all
+              </button>
+            ) : null}
+          </div>
           {!hideCategoryFilter ? (
             <Field label="Category">
               <select
@@ -118,8 +178,8 @@ export function CatalogView({
           <Field label={`Price up to Rs. ${maxPrice.toLocaleString("en-PK")}`}>
             <input
               type="range"
-              min={500}
-              max={2500}
+              min={0}
+              max={priceCeiling}
               step={50}
               value={maxPrice}
               onChange={(e) => setMaxPrice(Number(e.target.value))}
@@ -137,24 +197,83 @@ export function CatalogView({
           </label>
         </aside>
         <div>
-          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mb-4 flex items-center justify-between gap-3">
             <p className="text-sm text-ink-muted">
-              Showing {filtered.length} of {books.length}
+              {filtered.length === books.length
+                ? `${books.length} ${books.length === 1 ? "book" : "books"}`
+                : `Showing ${filtered.length} of ${books.length} books`}
             </p>
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as SortValue)}
-              className="select max-w-xs"
-              aria-label="Sort books"
-            >
-              {sortOptions.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setFiltersOpen((v) => !v)}
+                aria-expanded={filtersOpen}
+                className="btn-ghost !px-4 !py-2.5 lg:hidden"
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                Filters
+                {activeFilters.length ? (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-semibold text-ink">
+                    {activeFilters.length}
+                  </span>
+                ) : null}
+              </button>
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortValue)}
+                className="select !w-auto"
+                aria-label="Sort books"
+              >
+                {sortOptions.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-          <BookGrid books={filtered} />
+          {activeFilters.length ? (
+            <div className="mb-6 flex flex-wrap items-center gap-2">
+              {activeFilters.map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={f.clear}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1 text-xs transition hover:border-gold"
+                  aria-label={`Remove filter ${f.label}`}
+                >
+                  {f.label}
+                  <X className="h-3 w-3" />
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={clearAll}
+                className="text-xs font-medium text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+              >
+                Clear all
+              </button>
+            </div>
+          ) : null}
+          {filtered.length === 0 && activeFilters.length ? (
+            <div className="rounded-2xl border border-line bg-white/60 px-6 py-16 text-center">
+              <p className="font-serif text-2xl">
+                No books match these filters
+              </p>
+              <p className="mt-2 text-sm text-ink-muted">
+                Try removing a filter or widening the price range.
+              </p>
+              <button
+                type="button"
+                onClick={clearAll}
+                className="btn-primary mx-auto mt-6"
+              >
+                Clear all filters
+              </button>
+            </div>
+          ) : (
+            <BookGrid books={filtered} />
+          )}
         </div>
       </Container>
     </div>

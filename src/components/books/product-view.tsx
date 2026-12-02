@@ -3,7 +3,15 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Heart, Minus, Plus, ShieldCheck, Truck } from "lucide-react";
+import {
+  Heart,
+  Minus,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  ShoppingBag,
+  Truck,
+} from "lucide-react";
 import { BookCover } from "@/components/books/book-cover";
 import { BookSection } from "@/components/books/book-section";
 import { RatingStars } from "@/components/books/rating-stars";
@@ -33,12 +41,40 @@ export function ProductView({ book }: { book: Book }) {
   const related = useMemo(() => relatedBooks(book, 4), [book]);
   const also = useMemo(() => relatedBooks(book, 8).slice(4), [book]);
   const saved = isWishlisted(book.id);
+  const soldOut = book.stock <= 0;
+  function buyNow() {
+    addToCart(book.id, qty);
+    router.push("/checkout");
+  }
 
   return (
-    <div className="pb-8">
-      <Container className="grid gap-10 py-10 lg:grid-cols-2 lg:gap-16">
+    <div className="pb-24 lg:pb-8">
+      <Container className="pt-6">
+        <nav aria-label="Breadcrumb" className="text-xs text-ink-muted">
+          <ol className="flex flex-wrap items-center gap-1.5">
+            <li>
+              <Link href="/" className="hover:text-ink">
+                Home
+              </Link>
+            </li>
+            <li aria-hidden>/</li>
+            <li>
+              <Link href="/categories" className="hover:text-ink">
+                Books
+              </Link>
+            </li>
+            <li aria-hidden>/</li>
+            <li className="truncate text-ink" aria-current="page">
+              {book.title}
+            </li>
+          </ol>
+        </nav>
+      </Container>
+      <Container className="grid gap-10 py-8 lg:grid-cols-2 lg:gap-16">
         <Reveal>
-          <BookCover book={book} className="max-w-md mx-auto lg:mx-0" />
+          <div className="lg:sticky lg:top-24">
+            <BookCover book={book} className="mx-auto max-w-md lg:mx-0" />
+          </div>
         </Reveal>
         <Reveal delay={0.08}>
           <p className="text-[11px] uppercase tracking-[0.22em] text-ink-muted">
@@ -99,56 +135,64 @@ export function ProductView({ book }: { book: Book }) {
             {book.description}
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <div className="flex items-center rounded-full border border-line bg-white">
-              <button
+          <div className="mt-8 space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
+              {!soldOut ? (
+                <div className="flex items-center rounded-full border border-line bg-white">
+                  <button
+                    type="button"
+                    className="px-4 py-3 disabled:opacity-30"
+                    aria-label="Decrease quantity"
+                    disabled={qty <= 1}
+                    onClick={() => setQty((q) => Math.max(1, q - 1))}
+                  >
+                    <Minus className="h-4 w-4" />
+                  </button>
+                  <span className="w-8 text-center text-sm" aria-live="polite">
+                    {qty}
+                  </span>
+                  <button
+                    type="button"
+                    className="px-4 py-3 disabled:opacity-30"
+                    aria-label="Increase quantity"
+                    disabled={qty >= book.stock}
+                    onClick={() => setQty((q) => Math.min(book.stock, q + 1))}
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
+              ) : null}
+              <motion.button
                 type="button"
-                className="px-4 py-3"
-                aria-label="Decrease quantity"
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
+                whileTap={{ scale: 0.97 }}
+                className="btn-primary flex-1 sm:flex-none sm:min-w-44"
+                disabled={soldOut}
+                onClick={() => addToCart(book.id, qty)}
               >
-                <Minus className="h-4 w-4" />
-              </button>
-              <span className="w-8 text-center text-sm">{qty}</span>
-              <button
-                type="button"
-                className="px-4 py-3"
-                aria-label="Increase quantity"
-                onClick={() => setQty((q) => Math.min(book.stock, q + 1))}
-              >
-                <Plus className="h-4 w-4" />
-              </button>
+                <ShoppingBag className="h-4 w-4" />
+                {soldOut ? "Out of stock" : "Add to cart"}
+              </motion.button>
+              {!soldOut ? (
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.97 }}
+                  className="btn-ghost flex-1 sm:flex-none"
+                  onClick={buyNow}
+                >
+                  Buy now
+                </motion.button>
+              ) : null}
             </div>
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.97 }}
-              className="btn-primary"
-              disabled={book.stock <= 0}
-              onClick={() => addToCart(book.id, qty)}
-            >
-              Add to cart
-            </motion.button>
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.97 }}
-              className="btn-ghost"
-              disabled={book.stock <= 0}
-              onClick={() => {
-                addToCart(book.id, qty);
-                router.push("/checkout");
-              }}
-            >
-              Buy now
-            </motion.button>
             <button
               type="button"
               onClick={() => toggleWishlist(book.id)}
-              className="inline-flex items-center gap-2 text-sm"
+              aria-pressed={saved}
+              className="inline-flex items-center gap-2 text-sm text-ink-muted transition hover:text-ink"
             >
               <Heart
                 className={`h-4 w-4 ${saved ? "fill-gold text-gold" : ""}`}
               />
-              Wishlist
+              {saved ? "Saved to wishlist" : "Add to wishlist"}
             </button>
           </div>
 
@@ -160,23 +204,20 @@ export function ProductView({ book }: { book: Book }) {
             </p>
             <p className="flex items-start gap-3">
               <ShieldCheck className="mt-0.5 h-4 w-4 text-gold" />
-              Cash on delivery across Pakistan. Easy returns within 7 days if
-              the copy is unused.
+              Cash on delivery across Pakistan.
+            </p>
+            <p className="flex items-start gap-3">
+              <RotateCcw className="mt-0.5 h-4 w-4 text-gold" />
+              Easy returns within 7 days if the copy is unused.
             </p>
           </div>
         </Reveal>
       </Container>
 
-      <Container className="grid gap-8 pb-8 lg:grid-cols-2">
-        <div className="rounded-2xl border border-line bg-white/70 p-6">
-          <h2 className="font-serif text-2xl">Description</h2>
-          <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-            {book.description}
-          </p>
-        </div>
+      <Container className="pb-8">
         <div className="rounded-2xl border border-line bg-white/70 p-6">
           <h2 className="font-serif text-2xl">Book details</h2>
-          <dl className="mt-4 grid grid-cols-2 gap-y-3 text-sm">
+          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
             <dt className="text-ink-muted">ISBN</dt>
             <dd>{book.isbn}</dd>
             <dt className="text-ink-muted">Publisher</dt>
@@ -197,7 +238,19 @@ export function ProductView({ book }: { book: Book }) {
 
       <Container className="pb-8">
         <div className="rounded-2xl border border-line bg-white/70 p-6">
-          <h2 className="font-serif text-2xl">Reviews</h2>
+          <h2 className="font-serif text-2xl">
+            Reviews{" "}
+            {reviews.length ? (
+              <span className="text-base text-ink-muted">
+                ({reviews.length})
+              </span>
+            ) : null}
+          </h2>
+          {reviews.length === 0 ? (
+            <p className="mt-3 text-sm text-ink-muted">
+              No reviews yet for this book.
+            </p>
+          ) : null}
           <div className="mt-6 space-y-6">
             {reviews.map((r) => (
               <article
@@ -227,6 +280,24 @@ export function ProductView({ book }: { book: Book }) {
         title="You may also like"
         books={also.length ? also : related}
       />
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-cream/95 px-4 py-3 backdrop-blur-md lg:hidden">
+        <div className="mx-auto flex max-w-xl items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{book.title}</p>
+            <p className="text-sm text-ink-muted">{formatPKR(book.price)}</p>
+          </div>
+          <button
+            type="button"
+            className="btn-primary !px-5"
+            disabled={soldOut}
+            onClick={() => addToCart(book.id, qty)}
+          >
+            <ShoppingBag className="h-4 w-4" />
+            {soldOut ? "Out of stock" : "Add to cart"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -11,7 +11,8 @@ import {
 import { getBookById } from "@/lib/books";
 import type { Address, CartItem, Order, User } from "@/types";
 
-type Toast = { id: number; message: string } | null;
+type ToastAction = { label: string; href: string };
+type Toast = { id: number; message: string; action?: ToastAction } | null;
 
 type StoreContextValue = {
   cart: CartItem[];
@@ -96,12 +97,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   }, [hydrated, cart, wishlist, user, addresses, orders]);
 
-  const notify = useCallback((message: string) => {
+  const notify = useCallback((message: string, action?: ToastAction) => {
     const id = Date.now();
-    setToast({ id, message });
-    window.setTimeout(() => {
-      setToast((t) => (t?.id === id ? null : t));
-    }, 2400);
+    setToast({ id, message, ...(action ? { action } : {}) });
+    window.setTimeout(
+      () => {
+        setToast((t) => (t?.id === id ? null : t));
+      },
+      action ? 3600 : 2400,
+    );
   }, []);
 
   const addToCart = useCallback(
@@ -111,23 +115,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         notify("This title is currently out of stock.");
         return;
       }
-      setCart((prev) => {
-        const existing = prev.find((i) => i.bookId === bookId);
-        const nextQty = (existing?.quantity ?? 0) + quantity;
-        if (nextQty > book.stock) {
-          notify(`Only ${book.stock} copies available.`);
-          return prev;
-        }
-        if (existing) {
-          return prev.map((i) =>
-            i.bookId === bookId ? { ...i, quantity: nextQty } : i,
-          );
-        }
-        return [...prev, { bookId, quantity }];
+      const existing = cart.find((i) => i.bookId === bookId);
+      const nextQty = (existing?.quantity ?? 0) + quantity;
+      if (nextQty > book.stock) {
+        notify(`Only ${book.stock} copies available.`);
+        return;
+      }
+      setCart((prev) =>
+        prev.some((i) => i.bookId === bookId)
+          ? prev.map((i) =>
+              i.bookId === bookId ? { ...i, quantity: nextQty } : i,
+            )
+          : [...prev, { bookId, quantity }],
+      );
+      notify(`“${book.title}” added to your cart.`, {
+        label: "View cart",
+        href: "/cart",
       });
-      notify("Added to your basket.");
     },
-    [notify],
+    [cart, notify],
   );
 
   const updateQty = useCallback((bookId: string, quantity: number) => {

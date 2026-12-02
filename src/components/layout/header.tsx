@@ -26,7 +26,7 @@ export function Header() {
     <>
       <div className="bg-ink text-cream">
         <Container className="flex flex-wrap items-center justify-between gap-2 py-2 text-[11px] tracking-wide">
-          <p>Karachi same-day delivery · Cash on delivery · Prices in PKR</p>
+          <p>Free delivery on orders over Rs. 3,000 · Cash on delivery · Same-day in Karachi</p>
           <p className="hidden sm:block">{SITE.phone}</p>
         </Container>
       </div>
@@ -51,8 +51,11 @@ export function Header() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`whitespace-nowrap transition hover:text-gold ${
-                  pathname === link.href ? "text-gold" : "text-ink"
+                aria-current={pathname === link.href ? "page" : undefined}
+                className={`relative whitespace-nowrap py-1 transition hover:text-gold after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:bg-gold after:transition-transform ${
+                  pathname === link.href
+                    ? "text-gold after:scale-x-100"
+                    : "text-ink after:scale-x-0 hover:after:scale-x-100"
                 }`}
               >
                 {link.label}
@@ -113,11 +116,44 @@ export function Header() {
               </div>
               <nav className="flex flex-col gap-4 text-base">
                 {NAV_LINKS.map((link) => (
-                  <Link key={link.href} href={link.href} className="border-b border-line pb-3">
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    aria-current={pathname === link.href ? "page" : undefined}
+                    className={`border-b border-line pb-3 ${
+                      pathname === link.href ? "text-gold" : ""
+                    }`}
+                  >
                     {link.label}
                   </Link>
                 ))}
               </nav>
+              <div className="mt-8 grid grid-cols-3 gap-2 text-xs">
+                <Link
+                  href="/wishlist"
+                  className="flex flex-col items-center gap-1.5 rounded-xl border border-line bg-white/70 py-3"
+                >
+                  <Heart className="h-5 w-5" />
+                  Wishlist
+                </Link>
+                <Link
+                  href={user ? "/account" : "/login"}
+                  className="flex flex-col items-center gap-1.5 rounded-xl border border-line bg-white/70 py-3"
+                >
+                  <UserRound className="h-5 w-5" />
+                  {user ? "Account" : "Sign in"}
+                </Link>
+                <Link
+                  href="/cart"
+                  className="flex flex-col items-center gap-1.5 rounded-xl border border-line bg-white/70 py-3"
+                >
+                  <ShoppingBag className="h-5 w-5" />
+                  Cart{cartCount > 0 ? ` (${cartCount})` : ""}
+                </Link>
+              </div>
+              <p className="mt-6 text-xs text-ink-muted">
+                Need help? Call or WhatsApp {SITE.phone}
+              </p>
             </motion.aside>
           </motion.div>
         ) : null}
@@ -130,9 +166,20 @@ export function Header() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
-            className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink px-5 py-2.5 text-sm text-cream shadow-lg"
+            role="status"
+            className="fixed bottom-6 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-4 rounded-full bg-ink py-2.5 pl-5 pr-2.5 text-sm text-cream shadow-lg"
           >
-            {toast.message}
+            <span className="truncate">{toast.message}</span>
+            {toast.action ? (
+              <Link
+                href={toast.action.href}
+                className="shrink-0 rounded-full bg-gold px-3.5 py-1 text-xs font-semibold text-ink transition hover:bg-[#d4b56c]"
+              >
+                {toast.action.label}
+              </Link>
+            ) : (
+              <span className="pr-2.5" />
+            )}
           </motion.div>
         ) : null}
       </AnimatePresence>

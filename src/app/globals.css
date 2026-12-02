@@ -104,6 +104,11 @@ body {
   transition: border-color 0.2s ease, background 0.2s ease;
 }
 
+.btn-ghost:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .btn-ghost:hover {
   border-color: var(--color-gold);
   background: white;
@@ -122,6 +127,16 @@ body {
 
 .select:focus {
   border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px rgb(196 163 90 / 0.2);
+}
+
+.select::placeholder {
+  color: #a89a87;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
 }
 
 ::selection {

@@ -80,9 +80,12 @@ export function applyCoupon(
   return { coupon, discount: Math.min(discount, subtotal) };
 }
 
+export const FREE_SHIPPING_THRESHOLD = 3000;
+export const SHIPPING_FEE = 200;
+
 export function shippingForCity(city: string, subtotal: number) {
-  if (subtotal >= 3000) return 0;
-  return 200;
+  if (subtotal >= FREE_SHIPPING_THRESHOLD) return 0;
+  return SHIPPING_FEE;
 }
 
 export const sortOptions = [
