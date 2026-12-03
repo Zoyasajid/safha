@@ -23,6 +23,7 @@ import { getReviewsForBook } from "@/data/reviews";
 import {
   discountPercent,
   formatPKR,
+  findAuthor,
   getAuthorName,
   relatedBooks,
 } from "@/lib/books";
@@ -36,7 +37,7 @@ export function ProductView({ book }: { book: Book }) {
   const [qty, setQty] = useState(1);
   const router = useRouter();
   const off = discountPercent(book);
-  const author = authors.find((item) => item.id === book.authorId);
+  const author = findAuthor(book.authorId, authors);
   const reviews = getReviewsForBook(book.id);
   const related = useMemo(() => relatedBooks(book, 4), [book]);
   const also = useMemo(() => relatedBooks(book, 8).slice(4), [book]);
@@ -199,7 +200,7 @@ export function ProductView({ book }: { book: Book }) {
           <div className="mt-8 grid gap-3 rounded-2xl border border-line bg-white/70 p-5 text-sm">
             <p className="flex items-start gap-3">
               <Truck className="mt-0.5 h-4 w-4 text-gold" />
-              Rs. 200 delivery nationwide, free on orders of Rs. 3,000+.{" "}
+              Delivery from Rs. 250 in Karachi and Rs. 300 across Pakistan.{" "}
               {SITE.karachiDelivery}.
             </p>
             <p className="flex items-start gap-3">
@@ -218,20 +219,25 @@ export function ProductView({ book }: { book: Book }) {
         <div className="rounded-2xl border border-line bg-white/70 p-6">
           <h2 className="font-serif text-2xl">Book details</h2>
           <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
-            <dt className="text-ink-muted">ISBN</dt>
-            <dd>{book.isbn}</dd>
-            <dt className="text-ink-muted">Publisher</dt>
-            <dd>{book.publisher}</dd>
-            <dt className="text-ink-muted">Language</dt>
-            <dd>{book.language}</dd>
-            <dt className="text-ink-muted">Pages</dt>
-            <dd>{book.pages}</dd>
-            <dt className="text-ink-muted">Edition</dt>
-            <dd>{book.edition}</dd>
-            <dt className="text-ink-muted">Year</dt>
-            <dd>{book.year}</dd>
-            <dt className="text-ink-muted">Format</dt>
-            <dd>{book.format}</dd>
+            {(
+              [
+                ["Author", getAuthorName(book.authorId, authors)],
+                ["Language", book.language],
+                ["Format", book.format],
+                ["Edition", book.edition !== book.format ? book.edition : ""],
+                ["Publisher", book.publisher],
+                ["Pages", book.pages > 0 ? String(book.pages) : ""],
+                ["Year", book.year > 0 ? String(book.year) : ""],
+                ["ISBN", book.isbn],
+              ] as const
+            )
+              .filter(([, value]) => value && value.trim())
+              .map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-ink-muted">{label}</dt>
+                  <dd className="mt-0.5">{value}</dd>
+                </div>
+              ))}
           </dl>
         </div>
       </Container>

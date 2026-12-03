@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import {
   Cormorant_Garamond,
@@ -8,7 +8,9 @@ import {
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { Providers } from "@/components/providers";
+import { JsonLd } from "@/components/seo/json-ld";
 import { SITE } from "@/lib/constants";
+import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -29,35 +31,122 @@ const nastaliq = Noto_Nastaliq_Urdu({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Safha — Bookshop in Karachi",
-    template: "%s · Safha",
+    default: "Safha — Bookshop in Karachi | Urdu & English Books",
+    template: "%s | Safha Bookshop Karachi",
   },
   description: SITE.description,
+  applicationName: SITE.name,
   keywords: [
     "Safha",
-    "bookstore Karachi",
+    "bookshop Karachi",
+    "book shop in Karachi",
     "Urdu books",
+    "Urdu novels",
     "English books Pakistan",
-    "online bookshop",
+    "buy books in Pakistan",
+    "Umera Ahmed novels",
+    "Nemrah Ahmed novels",
     "cash on delivery books",
   ],
+  category: "books",
   openGraph: {
-    title: "Safha — A modern bookshop for Karachi",
+    siteName: SITE.name,
+    title: "Safha — Bookshop in Karachi | Urdu & English Books",
     description: SITE.description,
     locale: "en_PK",
     type: "website",
+    images: [DEFAULT_OG_IMAGE],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Safha — Bookshop in Karachi",
+    description: SITE.description,
+    images: [DEFAULT_OG_IMAGE.url],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  formatDetection: { telephone: false, email: false, address: false },
 };
+
+export const viewport: Viewport = {
+  themeColor: "#f7f1e8",
+};
+
+const storeJsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "BookStore",
+    "@id": `${SITE_URL}/#store`,
+    name: SITE.name,
+    alternateName: SITE.nameUrdu,
+    description: SITE.description,
+    url: SITE_URL,
+    logo: `${SITE_URL}/og-image.png`,
+    image: `${SITE_URL}/og-image.png`,
+    email: SITE.email,
+    telephone: SITE.phone,
+    priceRange: "Rs. 300 – Rs. 2,500",
+    currenciesAccepted: "PKR",
+    paymentAccepted: "Cash, JazzCash, EasyPaisa, Credit Card",
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "Shahrah-e-Faisal",
+      addressLocality: "Karachi",
+      addressRegion: "Sindh",
+      addressCountry: "PK",
+    },
+    areaServed: { "@type": "Country", name: "Pakistan" },
+    openingHoursSpecification: {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+      ],
+      opens: "10:00",
+      closes: "19:00",
+    },
+    sameAs: [SITE.instagram, SITE.facebook],
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${SITE_URL}/#website`,
+    name: SITE.name,
+    url: SITE_URL,
+    inLanguage: ["en", "ur"],
+    publisher: { "@id": `${SITE_URL}/#store` },
+    potentialAction: {
+      "@type": "SearchAction",
+      target: `${SITE_URL}/search?q={search_term_string}`,
+      "query-input": "required name=search_term_string",
+    },
+  },
+];
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const isAdmin = (await headers()).get("x-admin-route") === "1";
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${outfit.variable} ${cormorant.variable} ${nastaliq.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-cream font-sans text-ink">
+        {!isAdmin && <JsonLd data={storeJsonLd} />}
         <Providers>
           {!isAdmin && <Header />}
           <main className="flex-1">{children}</main>

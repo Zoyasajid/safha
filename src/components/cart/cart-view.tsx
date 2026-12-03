@@ -16,7 +16,6 @@ import { useAuthors } from "@/components/providers";
 import { Container } from "@/components/ui/container";
 import { useStore } from "@/context/store-context";
 import {
-  FREE_SHIPPING_THRESHOLD,
   formatPKR,
   getAuthorName,
   getBookById,
@@ -70,7 +69,7 @@ export function CartView() {
               ({cartCount} {cartCount === 1 ? "item" : "items"})
             </span>
           </h1>
-          <FreeShippingProgress subtotal={cartSubtotal} />
+          <DeliveryNote subtotal={cartSubtotal} />
           <ul className="mt-6 space-y-4">
             {cart.map((item) => {
               const book = getBookById(item.bookId);
@@ -173,22 +172,17 @@ export function CartView() {
               <dd>{formatPKR(cartSubtotal)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-ink-muted">Delivery</dt>
-              <dd>
-                {shipping === 0 ? (
-                  <span className="font-medium text-emerald-800">Free</span>
-                ) : (
-                  formatPKR(shipping)
-                )}
-              </dd>
+              <dt className="text-ink-muted">Delivery (Karachi)</dt>
+              <dd>{formatPKR(shipping)}</dd>
             </div>
             <div className="flex justify-between border-t border-line pt-3 text-base font-medium">
-              <dt>Total</dt>
+              <dt>Estimated total</dt>
               <dd>{formatPKR(total)}</dd>
             </div>
           </dl>
           <p className="mt-3 text-xs text-ink-muted">
-            Have a coupon? You can apply it at checkout.
+            Delivery for other cities is worked out at checkout once you choose
+            your city. Have a coupon? Apply it at checkout.
           </p>
           <button
             type="button"
@@ -214,39 +208,29 @@ export function CartView() {
   );
 }
 
-export function FreeShippingProgress({ subtotal }: { subtotal: number }) {
-  const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
-  const percent = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
+export function DeliveryNote({ subtotal }: { subtotal: number }) {
+  const karachi = shippingForCity("Karachi", subtotal);
+  const otherCities = shippingForCity("Lahore", subtotal);
   return (
-    <div className="mt-5 rounded-2xl border border-line bg-white/70 p-4">
-      <p className="flex items-center gap-2 text-sm">
+    <div className="mt-5 rounded-2xl border border-line bg-white/70 p-4 text-sm">
+      <p className="flex items-center gap-2 font-medium">
         <Truck className="h-4 w-4 shrink-0 text-gold" />
-        {remaining > 0 ? (
-          <span>
-            Add <strong>{formatPKR(remaining)}</strong> more for{" "}
-            <strong>free delivery</strong>.
-          </span>
-        ) : (
-          <span className="font-medium text-emerald-800">
-            You&apos;ve unlocked free delivery!
-          </span>
-        )}
+        Delivery for this order
       </p>
-      <div
-        className="mt-3 h-1.5 overflow-hidden rounded-full bg-cream-deep"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(percent)}
-        aria-label="Progress towards free delivery"
-      >
-        <div
-          className={`h-full rounded-full transition-all duration-500 ${
-            remaining > 0 ? "bg-gold" : "bg-emerald-700"
-          }`}
-          style={{ width: `${percent}%` }}
-        />
-      </div>
+      <dl className="mt-2 grid grid-cols-2 gap-2">
+        <div className="rounded-xl bg-cream px-3 py-2">
+          <dt className="text-xs text-ink-muted">Karachi</dt>
+          <dd className="font-medium">{formatPKR(karachi)}</dd>
+        </div>
+        <div className="rounded-xl bg-cream px-3 py-2">
+          <dt className="text-xs text-ink-muted">Other cities</dt>
+          <dd className="font-medium">{formatPKR(otherCities)}</dd>
+        </div>
+      </dl>
+      <p className="mt-2 text-xs text-ink-muted">
+        Starts at Rs. 250 in Karachi and Rs. 300 elsewhere, plus Rs. 50 for
+        every Rs. 1,000 of books.
+      </p>
     </div>
   );
 }

@@ -13,13 +13,14 @@ import {
   X,
 } from "lucide-react";
 import { BookCover } from "@/components/books/book-cover";
-import { FreeShippingProgress } from "@/components/cart/cart-view";
+import { DeliveryNote } from "@/components/cart/cart-view";
 import { Container } from "@/components/ui/container";
 import { useStore } from "@/context/store-context";
 import {
   applyCoupon,
   formatPKR,
   getBookById,
+  isKarachi,
   shippingForCity,
 } from "@/lib/books";
 import { CITIES, SITE } from "@/lib/constants";
@@ -331,7 +332,9 @@ export function CheckoutView() {
                   ))}
                 </select>
                 <span className="mt-1.5 block text-xs text-ink-muted">
-                  Rs. 200 delivery, free on orders of Rs. 3,000+.
+                  {isKarachi(city)
+                  ? "Karachi delivery: Rs. 250, plus Rs. 50 per Rs. 1,000 of books."
+                  : "Delivery outside Karachi: Rs. 300, plus Rs. 50 per Rs. 1,000 of books."}
                 </span>
               </label>
               <Input
@@ -512,14 +515,14 @@ export function CheckoutView() {
             <Row label="Subtotal" value={formatPKR(cartSubtotal)} />
             <Row
               label="Shipping"
-              value={shipping === 0 ? "Free" : formatPKR(shipping)}
+              value={formatPKR(shipping)}
             />
             {discount ? (
               <Row label="Discount" value={`−${formatPKR(discount)}`} />
             ) : null}
             <Row label="Total" value={formatPKR(total)} strong />
           </dl>
-          <FreeShippingProgress subtotal={cartSubtotal} />
+          <DeliveryNote subtotal={cartSubtotal} />
           <button
             type="submit"
             form="checkout-form"

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { privatePage } from "@/lib/seo";
 import { OrderDetail } from "@/components/account/account-views";
 
-export const metadata: Metadata = { title: "Order" };
+export const metadata: Metadata = privatePage("Order");
 
 type Props = { params: Promise<{ id: string }> };
 

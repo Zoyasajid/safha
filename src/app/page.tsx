@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { BookSection } from "@/components/books/book-section";
 import {
   AuthorShowcase,
@@ -7,6 +8,18 @@ import {
 } from "@/components/home/sections";
 import { Hero } from "@/components/home/hero";
 import { books } from "@/data/books";
+import { SITE } from "@/lib/constants";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  ...pageMetadata({
+    title: "Safha — Bookshop in Karachi | Urdu & English Books",
+    description: SITE.description,
+    path: "/",
+  }),
+  // The home page uses the full title, without the site-name suffix.
+  title: { absolute: "Safha — Bookshop in Karachi | Urdu & English Books" },
+};
 
 export default function HomePage() {
   const featured = books.filter((b) => b.featured);
@@ -34,6 +47,7 @@ export default function HomePage() {
       />
 
       <BookSection
+        id="bestsellers"
         eyebrow="Karachi is reading"
         title="Best sellers"
         href="/deals"

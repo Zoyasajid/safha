@@ -142,3 +142,18 @@ body {
 ::selection {
   background: #e8d5b5;
 }
+
+/* Book cover frame: a soft warm "shelf" behind every cover. Covers are product
+   photos with mixed white/grey backgrounds; multiply blends those backgrounds
+   into the stage so the grid reads as one consistent surface. */
+.book-stage {
+  background:
+    radial-gradient(120% 80% at 50% 0%, #fbf7f0 0%, transparent 70%),
+    linear-gradient(180deg, #f1e9dc 0%, #e8dcc8 100%);
+}
+
+.book-stage-image {
+  mix-blend-mode: multiply;
+  transition: transform 0.5s ease;
+}
+

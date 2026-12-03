@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Container } from "@/components/ui/container";
 
-export const metadata: Metadata = { title: "Terms" };
+export const metadata: Metadata = pageMetadata({
+  title: "Terms & Conditions",
+  description:
+    "Terms and conditions for ordering books from Safha, Karachi.",
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (

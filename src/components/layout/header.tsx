@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { Heart, Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
-import { NAV_LINKS, SITE } from "@/lib/constants";
+import { NAV_LINKS, NAV_PRIMARY, SITE } from "@/lib/constants";
 import { useStore } from "@/context/store-context";
 import { SearchOverlay } from "@/components/layout/search-overlay";
 import { Container } from "@/components/ui/container";
@@ -26,7 +26,7 @@ export function Header() {
     <>
       <div className="bg-ink text-cream">
         <Container className="flex flex-wrap items-center justify-between gap-2 py-2 text-[11px] tracking-wide">
-          <p>Free delivery on orders over Rs. 3,000 · Cash on delivery · Same-day in Karachi</p>
+          <p>Same-day delivery in Karachi · Cash on delivery across Pakistan</p>
           <p className="hidden sm:block">{SITE.phone}</p>
         </Container>
       </div>
@@ -46,8 +46,8 @@ export function Header() {
               صفحہ
             </span>
           </Link>
-          <nav className="hidden items-center gap-5 text-[13px] lg:flex xl:gap-6">
-            {NAV_LINKS.map((link) => (
+          <nav className="hidden items-center gap-6 text-[13px] lg:flex xl:gap-8">
+            {NAV_PRIMARY.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}

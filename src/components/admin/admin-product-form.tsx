@@ -18,11 +18,7 @@ const fields = [
   ["title", "Book title", "text"],
   ["slug", "Slug", "text"],
   ["shortDescription", "Short description", "text"],
-  ["publisher", "Publisher", "text"],
-  ["isbn", "ISBN", "text"],
   ["edition", "Edition", "text"],
-  ["publicationDate", "Publication date", "date"],
-  ["pages", "Number of pages", "number"],
   ["price", "Regular price (PKR)", "number"],
   ["salePrice", "Sale price (PKR)", "number"],
   ["costPrice", "Cost price (PKR)", "number"],
@@ -115,7 +111,7 @@ export function AdminProductForm({ product, authors, categories }: Props) {
           <section className="rounded-2xl border border-slate-200 bg-white p-6">
             <SectionTitle title="Basic information" />
             <div className="grid gap-4 sm:grid-cols-2">
-              {fields.slice(0, 8).map(([key, label, type]) => (
+              {fields.slice(0, 4).map(([key, label, type]) => (
                 <Field
                   key={key}
                   label={label}
@@ -140,7 +136,7 @@ export function AdminProductForm({ product, authors, categories }: Props) {
           <section className="rounded-2xl border border-slate-200 bg-white p-6">
             <SectionTitle title="Pricing & inventory" />
             <div className="grid gap-4 sm:grid-cols-2">
-              {fields.slice(8).map(([key, label, type]) => (
+              {fields.slice(4).map(([key, label, type]) => (
                 <Field
                   key={key}
                   label={label}
@@ -160,35 +156,6 @@ export function AdminProductForm({ product, authors, categories }: Props) {
               />{" "}
               Allow backorders
             </label>
-          </section>
-          <section className="rounded-2xl border border-slate-200 bg-white p-6">
-            <SectionTitle title="Shipping & SEO" />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label="Delivery information"
-                value={form.deliveryInfo}
-                onChange={(value) => update("deliveryInfo", value)}
-              />
-              <Field
-                label="SEO title"
-                value={form.seoTitle}
-                onChange={(value) => update("seoTitle", value)}
-              />
-              <label className="sm:col-span-2 text-sm font-medium text-slate-600">
-                SEO description
-                <textarea
-                  value={form.seoDescription}
-                  onChange={(e) => update("seoDescription", e.target.value)}
-                  rows={3}
-                  className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 outline-none focus:border-[#d09830]"
-                />
-              </label>
-              <Field
-                label="SEO keywords"
-                value={form.seoKeywords}
-                onChange={(value) => update("seoKeywords", value)}
-              />
-            </div>
           </section>
         </div>
         <aside className="space-y-6">

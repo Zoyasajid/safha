@@ -7,12 +7,14 @@ import { BookGrid } from "@/components/books/book-grid";
 import type { Book } from "@/types";
 
 export function BookSection({
+  id,
   eyebrow,
   title,
   description,
   href,
   books,
 }: {
+  id?: string;
   eyebrow?: string;
   title: string;
   description?: string;
@@ -20,7 +22,7 @@ export function BookSection({
   books: Book[];
 }) {
   return (
-    <section className="md:py-10  py-20">
+    <section id={id} className="scroll-mt-24 py-20 md:py-10">
       <Container>
         <Reveal>
           <SectionHeading

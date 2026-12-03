@@ -14,28 +14,24 @@ export function BookCover({
 
   return (
     <div
-      className={`relative aspect-[2/3] overflow-hidden rounded-md shadow-[0_18px_40px_-18px_rgba(44,36,22,0.55)] ${className}`}
-      style={{ background: book.coverTone }}
+      className={`book-stage relative aspect-[3/4] overflow-hidden rounded-xl ${className}`}
     >
       <Image
         src={coverImage}
         alt={`${book.title} cover`}
         fill
-        unoptimized
-        sizes="(max-width: 640px) 100vw, 33vw"
-        className="object-cover"
+        // Covers saved under /public are resized by Next.js; external ones load as-is.
+        unoptimized={!coverImage.startsWith("/")}
+        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+        // contain keeps the whole cover visible and centred, whatever its shape.
+        className="book-stage-image object-contain object-center p-[7%]"
         onError={(event) => {
           const target = event.currentTarget as HTMLImageElement;
           target.style.display = "none";
+          const frame = target.parentElement;
+          if (frame) frame.style.background = book.coverTone;
         }}
       />
-      <div
-        className="pointer-events-none absolute inset-0 opacity-40"
-        style={{
-          backgroundImage: `linear-gradient(90deg, rgba(0,0,0,0.28) 0, transparent 9%), radial-gradient(circle at 20% 10%, ${book.accent}33, transparent 42%)`,
-        }}
-      />
-      <div className="absolute left-0 top-0 h-full w-[7px] bg-gradient-to-b from-white/20 to-black/30" />
       {/* <div className="relative flex h-full flex-col justify-between p-4 text-[#F7F1E8] sm:p-5">
         <div className="flex items-start justify-between gap-2">
           <span className="text-[9px] font-medium uppercase tracking-[0.22em] text-white/70">

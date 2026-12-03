@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Container } from "@/components/ui/container";
 
-export const metadata: Metadata = { title: "Returns" };
+export const metadata: Metadata = pageMetadata({
+  title: "Returns Policy",
+  description:
+    "Return unused books to Safha within 7 days. Read our returns and exchange policy.",
+  path: "/returns",
+});
 
 export default function ReturnsPage() {
   return (

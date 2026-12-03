@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { CatalogView } from "@/components/catalog/catalog-view";
 import { booksByCategory } from "@/lib/books";
 
-export const metadata: Metadata = {
-  title: "Novels",
-  description: "Urdu and English novels from Safha, Karachi.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Urdu & English Novels",
+  description:
+    "Shop Urdu and English novels at Safha, Karachi — romance, social, spiritual and literary fiction with cash on delivery across Pakistan.",
+  path: "/novels",
+});
 
 export default function NovelsPage() {
   return (

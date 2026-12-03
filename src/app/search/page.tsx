@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { SearchPageClient } from "@/components/catalog/search-page";
 
-export const metadata: Metadata = {
-  title: "Search",
-  description: "Search Urdu and English books at Safha Karachi.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Search Books",
+  description: "Search Urdu and English books at Safha, Karachi.",
+  path: "/search",
+  noIndex: true,
+});
 
 export default function SearchPage() {
   return (

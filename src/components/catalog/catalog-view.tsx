@@ -6,7 +6,12 @@ import { BookGrid } from "@/components/books/book-grid";
 import { useAuthors } from "@/components/providers";
 import { Container } from "@/components/ui/container";
 import { categories } from "@/data/categories";
-import { sortBooks, type SortValue, sortOptions } from "@/lib/books";
+import {
+  getAuthorName,
+  sortBooks,
+  type SortValue,
+  sortOptions,
+} from "@/lib/books";
 import type { Book, CategorySlug } from "@/types";
 
 export function CatalogView({
@@ -57,7 +62,7 @@ export function CatalogView({
 
   const authorIds = [...new Set(books.map((b) => b.authorId))];
   const authorName = (id: string) =>
-    authors.find((a) => a.id === id)?.name ?? "Author";
+    getAuthorName(id, authors);
 
   const activeFilters = [
     category !== "all" && {
@@ -155,8 +160,9 @@ export function CatalogView({
               className="select "
             >
               <option value="all">All authors</option>
-              {authors
-                .filter((a) => authorIds.includes(a.id))
+              {authorIds
+                .map((id) => ({ id, name: getAuthorName(id, authors) }))
+                .sort((a, b) => a.name.localeCompare(b.name))
                 .map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}

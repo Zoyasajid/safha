@@ -28,7 +28,7 @@ export function BookCard({ book }: { book: Book }) {
             whileHover={{ y: -6 }}
             transition={{ type: "spring", stiffness: 260, damping: 20 }}
           >
-            <div className="overflow-hidden rounded-md">
+            <div className="overflow-hidden rounded-xl">
               <div className="transition duration-500 group-hover:scale-[1.03]">
                 <BookCover book={book} />
               </div>

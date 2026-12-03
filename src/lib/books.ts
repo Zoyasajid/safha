@@ -21,8 +21,25 @@ export function getBookById(id: string) {
   return books.find((b) => b.id === id);
 }
 
+/** Books reference authors by slug, but some Firestore authors use generated document ids. */
+export function findAuthor(authorId: string, authors: AdminAuthor[]) {
+  return authors.find(
+    (author) => author.id === authorId || author.slug === authorId,
+  );
+}
+
+function nameFromSlug(slug: string) {
+  return slug
+    .split("-")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
 export function getAuthorName(authorId: string, authors: AdminAuthor[]) {
-  return authors.find((author) => author.id === authorId)?.name ?? "Unknown";
+  return (
+    findAuthor(authorId, authors)?.name ?? (nameFromSlug(authorId) || "Unknown")
+  );
 }
 
 export function booksByCategory(slug: CategorySlug) {
@@ -80,12 +97,29 @@ export function applyCoupon(
   return { coupon, discount: Math.min(discount, subtotal) };
 }
 
-export const FREE_SHIPPING_THRESHOLD = 3000;
-export const SHIPPING_FEE = 200;
+/**
+ * Delivery is charged in slabs of Rs. 1,000 of books:
+ *   Karachi:      Rs. 250 under Rs. 1,000, Rs. 300 up to Rs. 2,000, …
+ *   Other cities: Rs. 300 under Rs. 1,000, Rs. 350 up to Rs. 2,000, Rs. 400 up to Rs. 3,000, …
+ * Each extra Rs. 1,000 (or part of it) adds Rs. 50.
+ */
+export const DELIVERY_RATES = {
+  karachiBase: 250,
+  otherCitiesBase: 300,
+  stepAmount: 1000,
+  stepFee: 50,
+} as const;
+
+export function isKarachi(city: string) {
+  return city.trim().toLowerCase() === "karachi";
+}
 
 export function shippingForCity(city: string, subtotal: number) {
-  if (subtotal >= FREE_SHIPPING_THRESHOLD) return 0;
-  return SHIPPING_FEE;
+  const base = isKarachi(city)
+    ? DELIVERY_RATES.karachiBase
+    : DELIVERY_RATES.otherCitiesBase;
+  const steps = Math.floor(Math.max(0, subtotal) / DELIVERY_RATES.stepAmount);
+  return base + steps * DELIVERY_RATES.stepFee;
 }
 
 export const sortOptions = [
