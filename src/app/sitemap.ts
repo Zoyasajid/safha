@@ -6,6 +6,23 @@ import { findAuthor } from "@/lib/books";
 import { absoluteUrl } from "@/lib/seo";
 
 /** Rebuilt at most hourly: new authors appear within the hour. */
+
+/**
+ * An image for the sitemap: only pictures hosted on this site (covers and
+ * author photos in /public). Hotlinked thumbnails from other sites don't rank
+ * for Safha. Next writes image URLs into the XML unescaped, so `&` and
+ * friends are escaped here; a bare `&` makes the whole sitemap unreadable.
+ */
+function ownImage(src?: string) {
+  if (!src || !src.startsWith("/")) return [];
+  const xmlSafe = absoluteUrl(src)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+  return [xmlSafe];
+}
 export const revalidate = 3600;
 
 /**
@@ -40,7 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const bookPages: MetadataRoute.Sitemap = books.map((b) => ({
     url: absoluteUrl(`/books/${b.slug}`),
     priority: 0.8,
-    ...(b.coverImage ? { images: [absoluteUrl(b.coverImage)] } : {}),
+    images: ownImage(b.coverImage),
   }));
 
   let authorPages: MetadataRoute.Sitemap = [];
@@ -55,7 +72,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .map((a) => ({
         url: absoluteUrl(`/authors/${a.slug}`),
         priority: 0.6,
-        ...(a.image ? { images: [absoluteUrl(a.image)] } : {}),
+        images: ownImage(a.image),
       }));
   } catch {
     // Authors live in Firestore; skip them if it is unreachable.
