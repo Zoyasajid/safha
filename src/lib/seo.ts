@@ -3,7 +3,7 @@ import { SITE } from "@/lib/constants";
 
 /** Public site address used for canonical links, the sitemap and structured data. */
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://safha.pk"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://www.safhabooks.store"
 ).replace(/\/+$/, "");
 
 export const DEFAULT_OG_IMAGE = {
@@ -16,6 +16,20 @@ export const DEFAULT_OG_IMAGE = {
 export function absoluteUrl(path = "/") {
   if (/^https?:\/\//.test(path)) return path;
   return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+/**
+ * Whether this deployment may appear in search results at all. Only the live
+ * site should: an indexed preview or local copy competes with it as duplicate
+ * content. Off for `next dev`, Vercel preview/development deployments, and
+ * wherever `SITE_INDEXING_ENABLED=false` is set (e.g. a staging project).
+ * Server-only (robots.txt and the root layout read it).
+ */
+export function isSiteIndexingEnabled() {
+  if (process.env.SITE_INDEXING_ENABLED === "false") return false;
+  if (process.env.NODE_ENV !== "production") return false;
+  const vercelEnv = process.env.VERCEL_ENV;
+  return vercelEnv !== "preview" && vercelEnv !== "development";
 }
 
 type PageSeo = {

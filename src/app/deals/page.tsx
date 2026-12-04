@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import { CatalogView } from "@/components/catalog/catalog-view";
+import { JsonLd } from "@/components/seo/json-ld";
+import { bookListJsonLd } from "@/lib/structured-data";
 import { books } from "@/data/books";
 
 export const metadata: Metadata = pageMetadata({
@@ -11,12 +13,23 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default function DealsPage() {
+  const list = books.filter((b) => b.originalPrice);
   return (
-    <CatalogView
-      eyebrow="For a short while"
-      title="Deals & discounts"
-      description="Marked-down editions while stocks last. Combine with SAFHA10 at checkout when eligible."
-      books={books.filter((b) => b.originalPrice)}
-    />
+    <>
+      <JsonLd
+        data={bookListJsonLd({
+          name: "Book Deals & Discounts",
+          path: "/deals",
+          description: metadata.description ?? undefined,
+          books: list,
+        })}
+      />
+      <CatalogView
+        eyebrow="For a short while"
+        title="Deals & discounts"
+        description="Marked-down editions while stocks last. Combine with SAFHA10 at checkout when eligible."
+        books={list}
+      />
+    </>
   );
 }

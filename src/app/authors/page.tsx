@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { pageMetadata } from "@/lib/seo";
+import { absoluteUrl, pageMetadata, SITE_URL } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Container } from "@/components/ui/container";
+import { breadcrumbJsonLd } from "@/lib/structured-data";
 import { books } from "@/data/books";
 import { readFirestoreAuthors } from "@/lib/admin/firestore-authors";
 
@@ -20,8 +22,31 @@ export default async function AuthorsPage() {
     (author) => author.status === "active",
   );
 
+  const listJsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      "@id": `${absoluteUrl("/authors")}#page`,
+      name: "Authors",
+      url: absoluteUrl("/authors"),
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      mainEntity: {
+        "@type": "ItemList",
+        numberOfItems: authors.length,
+        itemListElement: authors.map((a, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          url: absoluteUrl(`/authors/${a.slug}`),
+          name: a.name,
+        })),
+      },
+    },
+    breadcrumbJsonLd([{ name: "Authors", path: "/authors" }]),
+  ];
+
   return (
     <Container className="py-14">
+      <JsonLd data={listJsonLd} />
       <p className="text-[11px] uppercase tracking-[0.28em] text-gold">
         The names on the spine
       </p>

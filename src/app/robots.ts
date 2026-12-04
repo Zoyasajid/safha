@@ -1,12 +1,20 @@
 import type { MetadataRoute } from "next";
-import { absoluteUrl, SITE_URL } from "@/lib/seo";
+import { absoluteUrl, isSiteIndexingEnabled } from "@/lib/seo";
 
+/**
+ * /robots.txt. On the live site: crawl the shop, skip private and
+ * transactional pages, find everything else through the sitemap. On any other
+ * deployment (preview, `next dev`, staging): crawl nothing.
+ */
 export default function robots(): MetadataRoute.Robots {
+  if (!isSiteIndexingEnabled()) {
+    return { rules: { userAgent: "*", disallow: "/" } };
+  }
+
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      // Private and transactional pages have no search value.
       disallow: [
         "/admin",
         "/api/",
@@ -16,10 +24,10 @@ export default function robots(): MetadataRoute.Robots {
         "/wishlist",
         "/login",
         "/register",
+        // Internal search results: endless near-copies of the category pages.
         "/search",
       ],
     },
     sitemap: absoluteUrl("/sitemap.xml"),
-    host: SITE_URL,
   };
 }

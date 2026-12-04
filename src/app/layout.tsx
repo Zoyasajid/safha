@@ -10,7 +10,7 @@ import { Header } from "@/components/layout/header";
 import { Providers } from "@/components/providers";
 import { JsonLd } from "@/components/seo/json-ld";
 import { SITE } from "@/lib/constants";
-import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/seo";
+import { DEFAULT_OG_IMAGE, isSiteIndexingEnabled, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -65,15 +65,26 @@ export const metadata: Metadata = {
     description: SITE.description,
     images: [DEFAULT_OG_IMAGE.url],
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
+  robots: isSiteIndexingEnabled()
+    ? {
+        index: true,
+        follow: true,
+        googleBot: {
+          index: true,
+          follow: true,
+          "max-image-preview": "large",
+          "max-snippet": -1,
+        },
+      }
+    : { index: false, follow: false },
+  // Search Console / Bing Webmaster ownership, set in the hosting env.
+  verification: {
+    ...(process.env.GOOGLE_SITE_VERIFICATION
+      ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+      : {}),
+    ...(process.env.BING_SITE_VERIFICATION
+      ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } }
+      : {}),
   },
   formatDetection: { telephone: false, email: false, address: false },
 };

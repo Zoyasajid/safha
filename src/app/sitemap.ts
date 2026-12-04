@@ -2,46 +2,43 @@ import type { MetadataRoute } from "next";
 import { books } from "@/data/books";
 import { categories } from "@/data/categories";
 import { readFirestoreAuthors } from "@/lib/admin/firestore-authors";
+import { findAuthor } from "@/lib/books";
 import { absoluteUrl } from "@/lib/seo";
 
+/** Rebuilt at most hourly: new authors appear within the hour. */
+export const revalidate = 3600;
+
+/**
+ * /sitemap.xml. Every page people should land on from search: the shop
+ * sections, categories, every book (with its cover) and every author who has
+ * books in the shop. No `lastmod`: books carry no edit date, and a sitemap
+ * that stamps everything "changed now" teaches Google to ignore the field.
+ */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
-
   const pages: MetadataRoute.Sitemap = [
-    { path: "/", priority: 1, changeFrequency: "daily" as const },
-    { path: "/urdu", priority: 0.9, changeFrequency: "daily" as const },
-    { path: "/english", priority: 0.9, changeFrequency: "daily" as const },
-    { path: "/novels", priority: 0.8, changeFrequency: "weekly" as const },
-    { path: "/self-help", priority: 0.8, changeFrequency: "weekly" as const },
-    { path: "/deals", priority: 0.8, changeFrequency: "daily" as const },
-    { path: "/categories", priority: 0.7, changeFrequency: "weekly" as const },
-    { path: "/authors", priority: 0.7, changeFrequency: "weekly" as const },
-    { path: "/contact", priority: 0.5, changeFrequency: "monthly" as const },
-    { path: "/shipping", priority: 0.4, changeFrequency: "monthly" as const },
-    { path: "/returns", priority: 0.3, changeFrequency: "yearly" as const },
-    { path: "/privacy", priority: 0.2, changeFrequency: "yearly" as const },
-    { path: "/terms", priority: 0.2, changeFrequency: "yearly" as const },
-  ].map(({ path, priority, changeFrequency }) => ({
-    url: absoluteUrl(path),
-    lastModified: now,
-    changeFrequency,
-    priority,
-  }));
+    { path: "/", priority: 1 },
+    { path: "/urdu", priority: 0.9 },
+    { path: "/english", priority: 0.9 },
+    { path: "/novels", priority: 0.8 },
+    { path: "/self-help", priority: 0.8 },
+    { path: "/deals", priority: 0.8 },
+    { path: "/categories", priority: 0.7 },
+    { path: "/authors", priority: 0.7 },
+    { path: "/contact", priority: 0.5 },
+    { path: "/shipping", priority: 0.4 },
+    { path: "/returns", priority: 0.3 },
+    { path: "/privacy", priority: 0.2 },
+    { path: "/terms", priority: 0.2 },
+    { path: "/sitemap", priority: 0.2 },
+  ].map(({ path, priority }) => ({ url: absoluteUrl(path), priority }));
 
-  // Categories that have their own page (e.g. /urdu) are already listed above.
+  // Categories with their own page (e.g. /urdu) are already listed above.
   const categoryPages: MetadataRoute.Sitemap = categories
     .filter((c) => c.href.startsWith("/categories/"))
-    .map((c) => ({
-      url: absoluteUrl(c.href),
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.7,
-    }));
+    .map((c) => ({ url: absoluteUrl(c.href), priority: 0.7 }));
 
   const bookPages: MetadataRoute.Sitemap = books.map((b) => ({
     url: absoluteUrl(`/books/${b.slug}`),
-    lastModified: now,
-    changeFrequency: "weekly",
     priority: 0.8,
     ...(b.coverImage ? { images: [absoluteUrl(b.coverImage)] } : {}),
   }));
@@ -49,12 +46,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let authorPages: MetadataRoute.Sitemap = [];
   try {
     authorPages = (await readFirestoreAuthors())
-      .filter((a) => a.status === "active")
+      .filter(
+        (a) =>
+          a.status === "active" &&
+          // Same rule as the author page's noindex: only authors with books.
+          books.some((b) => findAuthor(b.authorId, [a]) !== undefined),
+      )
       .map((a) => ({
         url: absoluteUrl(`/authors/${a.slug}`),
-        lastModified: now,
-        changeFrequency: "weekly",
         priority: 0.6,
+        ...(a.image ? { images: [absoluteUrl(a.image)] } : {}),
       }));
   } catch {
     // Authors live in Firestore; skip them if it is unreachable.

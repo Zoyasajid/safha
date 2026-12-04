@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import { CatalogView } from "@/components/catalog/catalog-view";
+import { JsonLd } from "@/components/seo/json-ld";
+import { bookListJsonLd } from "@/lib/structured-data";
 import { booksByCategory } from "@/lib/books";
 
 export const metadata: Metadata = pageMetadata({
@@ -11,13 +13,24 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default function EnglishPage() {
+  const list = booksByCategory("english");
   return (
-    <CatalogView
-      eyebrow="English"
-      title="English books"
-      description="International ideas and stories, sourced for Pakistani readers."
-      books={booksByCategory("english")}
-      hideCategoryFilter
-    />
+    <>
+      <JsonLd
+        data={bookListJsonLd({
+          name: "English Books",
+          path: "/english",
+          description: metadata.description ?? undefined,
+          books: list,
+        })}
+      />
+      <CatalogView
+        eyebrow="English"
+        title="English books"
+        description="International ideas and stories, sourced for Pakistani readers."
+        books={list}
+        hideCategoryFilter
+      />
+    </>
   );
 }

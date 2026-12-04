@@ -1,12 +1,13 @@
 // Creates author records for every book author that is missing from Firestore
 // and adds photos (public/authors/<slug>.jpg) to existing authors without one.
-// Existing authors and images are never overwritten. Safe to run more than once.
+// Existing authors and images are never overwritten, except for the explicit
+// FIXES at the end (requested corrections). Safe to run more than once.
 //
 //   node --env-file=.env.local scripts/seed-authors.mjs --dry   # preview
 //   node --env-file=.env.local scripts/seed-authors.mjs         # write
 import { existsSync } from "node:fs";
 import { cert, initializeApp } from "firebase-admin/app";
-import { getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
 
 const { FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY } = process.env;
 if (!FIREBASE_PROJECT_ID || !FIREBASE_CLIENT_EMAIL || !FIREBASE_PRIVATE_KEY) {
@@ -53,6 +54,7 @@ const NEW = [
 const PHOTO_ONLY = [
   "yasmin-mogahed", "faiz-ahmed-faiz", "allama-iqbal", "robert-kiyosaki",
   "george-orwell", "jane-austen", "mohsin-hamid", "yuval-noah-harari",
+  "morgan-housel",
 ];
 
 const dryRun = process.argv.includes("--dry");
@@ -80,4 +82,29 @@ for (const slug of PHOTO_ONLY) {
   if (!dryRun) await doc.ref.update({ image });
   console.log(dryRun ? "would set image" : "set image", slug, image);
 }
+// Requested corrections, applied even where a value is already set.
+const FIXES = {
+  // Stock photos that are not the authors: show the initial instead.
+  "nemrah-ahmed": { image: null },
+  "umera-ahmed": { image: null },
+  "colleen-hoover": { name: "Colleen Hoover" },
+  // Photos chosen by the shop owner (public/authors/<slug>.jpg).
+  "allama-iqbal": { image: "/authors/allama-iqbal.jpg" },
+  "faiz-ahmed-faiz": { image: "/authors/faiz-ahmed-faiz.jpg" },
+  "robert-kiyosaki": { image: "/authors/robert-kiyosaki.jpg" },
+  "george-orwell": { image: "/authors/george-orwell.jpg" },
+  "morgan-housel": { image: "/authors/morgan-housel.jpg" },
+};
+
+for (const [slug, fix] of Object.entries(FIXES)) {
+  const snap = await col.where("slug", "==", slug).limit(1).get();
+  const doc = snap.docs[0];
+  if (!doc) { console.log("missing author", slug); continue; }
+  const update = Object.fromEntries(
+    Object.entries(fix).map(([key, value]) => [key, value === null ? FieldValue.delete() : value]),
+  );
+  if (!dryRun) await doc.ref.update(update);
+  console.log(dryRun ? "would fix" : "fixed", slug, JSON.stringify(fix));
+}
+
 process.exit(0);

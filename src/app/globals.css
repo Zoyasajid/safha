@@ -134,9 +134,13 @@ body {
   color: #a89a87;
 }
 
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 2px;
+/* In the base layer so a component's own `outline-none` (e.g. the search
+   boxes, which have their own rounded frame) can switch it off. */
+@layer base {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
 }
 
 ::selection {

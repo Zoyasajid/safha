@@ -5,7 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { ReactNode } from "react";
-import { Heart, Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
+// UserRound is for the account links, switched off for now.
+import { Heart, Menu, Search, ShoppingBag, X } from "lucide-react";
 import { NAV_LINKS, NAV_PRIMARY, SITE } from "@/lib/constants";
 import { useStore } from "@/context/store-context";
 import { SearchOverlay } from "@/components/layout/search-overlay";
@@ -14,7 +15,8 @@ import { Container } from "@/components/ui/container";
 export function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  const { cartCount, wishlist, user, toast } = useStore();
+  // `user` is read by the account links, switched off for now.
+  const { cartCount, wishlist, toast } = useStore();
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -72,12 +74,14 @@ export function Header() {
                 {wishlist.length > 0 ? <Badge n={wishlist.length} /> : null}
               </span>
             </IconBtn>
+            {/* Customer accounts are switched off for now (see app/login/page.tsx).
             <IconBtn
               label="Account"
               onClick={() => router.push(user ? "/account" : "/login")}
             >
               <UserRound className="h-5 w-5" />
             </IconBtn>
+            */}
             <IconBtn label="Cart" onClick={() => router.push("/cart")}>
               <span className="relative">
                 <ShoppingBag className="h-5 w-5" />
@@ -128,7 +132,7 @@ export function Header() {
                   </Link>
                 ))}
               </nav>
-              <div className="mt-8 grid grid-cols-3 gap-2 text-xs">
+              <div className="mt-8 grid grid-cols-2 gap-2 text-xs">
                 <Link
                   href="/wishlist"
                   className="flex flex-col items-center gap-1.5 rounded-xl border border-line bg-white/70 py-3"
@@ -136,6 +140,7 @@ export function Header() {
                   <Heart className="h-5 w-5" />
                   Wishlist
                 </Link>
+                {/* Customer accounts are switched off for now (see app/login/page.tsx).
                 <Link
                   href={user ? "/account" : "/login"}
                   className="flex flex-col items-center gap-1.5 rounded-xl border border-line bg-white/70 py-3"
@@ -143,6 +148,7 @@ export function Header() {
                   <UserRound className="h-5 w-5" />
                   {user ? "Account" : "Sign in"}
                 </Link>
+                */}
                 <Link
                   href="/cart"
                   className="flex flex-col items-center gap-1.5 rounded-xl border border-line bg-white/70 py-3"

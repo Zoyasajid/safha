@@ -88,6 +88,11 @@ export function Footer() {
                 Order history
               </Link>
             </li>
+            <li>
+              <Link href="/sitemap" className="hover:text-gold">
+                Sitemap
+              </Link>
+            </li>
           </ul>
         </div>
         <div>

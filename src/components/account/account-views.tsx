@@ -19,15 +19,20 @@ export function AccountHome() {
       <Container className="py-24 text-center">
         <h1 className="font-serif text-4xl">Your account</h1>
         <p className="mt-3 text-ink-muted">
-          Sign in to see orders, addresses, and saved titles.
+          Accounts aren&apos;t available right now. You can order as a guest.
         </p>
         <div className="mt-8 flex justify-center gap-3">
+          <Link href="/" className="btn-primary">
+            Continue shopping
+          </Link>
+          {/* Customer accounts are switched off for now (see app/login/page.tsx).
           <Link href="/login" className="btn-primary">
             Sign in
           </Link>
           <Link href="/register" className="btn-ghost">
             Create account
           </Link>
+          */}
         </div>
       </Container>
     );

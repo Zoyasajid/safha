@@ -28,7 +28,6 @@ const fan = [
   "right-0 top-[16%] z-0 w-[30%] rotate-[14deg]",
 ];
 
-
 const highlights = [
   { icon: Truck, label: "Same-day delivery", detail: "in Karachi" },
   { icon: Banknote, label: "Cash on delivery", detail: "across Pakistan" },
@@ -61,8 +60,8 @@ export function Hero() {
             صفحہ — کراچی کا جدید کتب خانہ
           </p>
           <p className="mt-6 max-w-lg text-base leading-relaxed text-ink-muted sm:text-lg">
-            Safha is a premium online bookshop for readers in Karachi and
-            across Pakistan. Authentic Urdu and English editions, same-day city
+            Safha is a premium online bookshop for readers in Karachi and across
+            Pakistan. Authentic Urdu and English editions, same-day city
             delivery, and cash on delivery when you want it.
           </p>
 

@@ -1,4 +1,5 @@
 import { books, coupons } from "@/data/books";
+import { scoreMatch } from "@/lib/search";
 import type { AdminAuthor } from "@/lib/admin/types";
 import type { Book, CategorySlug, Coupon } from "@/types";
 
@@ -62,19 +63,31 @@ export function relatedBooks(book: Book, limit = 8) {
     .map((x) => x.b);
 }
 
+/**
+ * Shop search: forgiving about case, hyphens, word order, half-typed words
+ * and Roman Urdu spellings (see `lib/search.ts`). Best matches first. When
+ * some books match every word exactly, spelling guesses are left out, so
+ * "peer" finds Peer-e-Kamil and not Rich Dad Poor Dad.
+ */
 export function searchBooks(query: string, authors: AdminAuthor[]) {
-  const q = query.trim().toLowerCase();
-  if (!q) return [];
-  return books.filter((b) => {
-    const author = getAuthorName(b.authorId, authors).toLowerCase();
-    return (
-      b.title.toLowerCase().includes(q) ||
-      (b.titleUrdu ?? "").includes(query) ||
-      author.includes(q) ||
-      b.isbn.includes(q) ||
-      b.categorySlugs.some((c) => c.includes(q))
-    );
-  });
+  if (!query.trim()) return [];
+  const matches = books
+    .map((b, index) => ({
+      b,
+      index,
+      ...scoreMatch(query, [
+        { text: b.title, weight: 3 },
+        { text: b.titleUrdu ?? "", weight: 3 },
+        { text: getAuthorName(b.authorId, authors), weight: 2 },
+        { text: b.categorySlugs.join(" "), weight: 1 },
+        { text: `${b.language} ${b.publisher} ${b.isbn}`, weight: 1 },
+      ]),
+    }))
+    .filter((x) => x.score > 0);
+  const strict = matches.filter((x) => x.strict);
+  return (strict.length ? strict : matches)
+    .sort((a, c) => c.score - a.score || a.index - c.index)
+    .map((x) => x.b);
 }
 
 export function applyCoupon(

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { pageMetadata, snippet } from "@/lib/seo";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { CatalogView } from "@/components/catalog/catalog-view";
+import { JsonLd } from "@/components/seo/json-ld";
+import { bookListJsonLd } from "@/lib/structured-data";
 import { categories } from "@/data/categories";
 import { booksByCategory } from "@/lib/books";
 import type { CategorySlug } from "@/types";
@@ -29,15 +31,29 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CategoryPage({ params }: Props) {
   const { slug } = await params;
+  if (slug !== slug.toLowerCase()) {
+    permanentRedirect(`/categories/${slug.toLowerCase()}`);
+  }
   const cat = categories.find((c) => c.slug === slug);
   if (!cat) notFound();
+  const list = booksByCategory(slug as CategorySlug);
   return (
-    <CatalogView
-      eyebrow="Category"
-      title={cat.name}
-      description={cat.description}
-      books={booksByCategory(slug as CategorySlug)}
-      hideCategoryFilter
-    />
+    <>
+      <JsonLd
+        data={bookListJsonLd({
+          name: cat.name,
+          path: cat.href,
+          description: cat.description,
+          books: list,
+        })}
+      />
+      <CatalogView
+        eyebrow="Category"
+        title={cat.name}
+        description={cat.description}
+        books={list}
+        hideCategoryFilter
+      />
+    </>
   );
 }

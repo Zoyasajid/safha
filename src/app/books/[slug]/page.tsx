@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ProductView } from "@/components/books/product-view";
 import { JsonLd } from "@/components/seo/json-ld";
 import { books } from "@/data/books";
 import { categories } from "@/data/categories";
-import { getAuthorName, getBookBySlug } from "@/lib/books";
+import { getAuthorName, getBookBySlug, shippingForCity } from "@/lib/books";
 import {
   readFirestoreAuthorById,
   readFirestoreAuthorBySlug,
 } from "@/lib/admin/firestore-authors";
 import { absoluteUrl, pageMetadata, snippet } from "@/lib/seo";
+import {
+  breadcrumbJsonLd,
+  RETURN_POLICY_JSON_LD,
+  SELLER_JSON_LD,
+} from "@/lib/structured-data";
 import type { Book } from "@/types";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -67,6 +72,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BookPage({ params }: Props) {
   const { slug } = await params;
+  // A link with capitals (e.g. shared on WhatsApp) goes to the one real URL.
+  if (slug !== slug.toLowerCase()) {
+    permanentRedirect(`/books/${slug.toLowerCase()}`);
+  }
   const book = getBookBySlug(slug);
   if (!book) notFound();
   const author = await authorFor(book);
@@ -115,49 +124,48 @@ export default async function BookPage({ params }: Props) {
           ? "https://schema.org/InStock"
           : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
-      seller: { "@type": "BookStore", name: "Safha" },
+      seller: SELLER_JSON_LD,
+      // Karachi's rate for this price; other cities pay Rs. 50 more (see /shipping).
       shippingDetails: {
         "@type": "OfferShippingDetails",
         shippingRate: {
           "@type": "MonetaryAmount",
-          value: 250,
+          value: shippingForCity("Karachi", book.price),
           currency: "PKR",
         },
         shippingDestination: {
           "@type": "DefinedRegion",
           addressCountry: "PK",
         },
+        // Same day in Karachi, 2–5 days elsewhere, as /shipping states.
+        deliveryTime: {
+          "@type": "ShippingDeliveryTime",
+          handlingTime: {
+            "@type": "QuantitativeValue",
+            minValue: 0,
+            maxValue: 1,
+            unitCode: "DAY",
+          },
+          transitTime: {
+            "@type": "QuantitativeValue",
+            minValue: 0,
+            maxValue: 5,
+            unitCode: "DAY",
+          },
+        },
       },
+      hasMerchantReturnPolicy: RETURN_POLICY_JSON_LD,
     },
   };
 
-  const breadcrumbJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
-      ...(category
-        ? [
-            {
-              "@type": "ListItem",
-              position: 2,
-              name: category.name,
-              item: absoluteUrl(category.href),
-            },
-          ]
-        : []),
-      {
-        "@type": "ListItem",
-        position: category ? 3 : 2,
-        name: book.title,
-        item: url,
-      },
-    ],
-  };
+  const breadcrumb = breadcrumbJsonLd([
+    ...(category ? [{ name: category.name, path: category.href }] : []),
+    { name: book.title, path: `/books/${book.slug}` },
+  ]);
 
   return (
     <>
-      <JsonLd data={[productJsonLd, breadcrumbJsonLd]} />
+      <JsonLd data={[productJsonLd, breadcrumb]} />
       <ProductView book={book} />
     </>
   );

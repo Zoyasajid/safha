@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { CatalogView } from "@/components/catalog/catalog-view";
 import { JsonLd } from "@/components/seo/json-ld";
 import { books } from "@/data/books";
 import { readFirestoreAuthorBySlug } from "@/lib/admin/firestore-authors";
 import type { AdminAuthor } from "@/lib/admin/types";
 import { absoluteUrl, pageMetadata, snippet } from "@/lib/seo";
+import { bookListJsonLd } from "@/lib/structured-data";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ function booksBy(author: AdminAuthor) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const author = await readFirestoreAuthorBySlug(slug);
+  const author = await readFirestoreAuthorBySlug(slug.toLowerCase());
   if (!author || author.status !== "active") {
     return { title: "Author not found", robots: { index: false } };
   }
@@ -37,26 +38,49 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     path: `/authors/${author.slug}`,
     image: author.image,
     imageAlt: author.name,
+    // An author with nothing in stock is a thin page: reachable, not indexed.
+    noIndex: list.length === 0,
   });
 }
 
 export default async function AuthorPage({ params }: Props) {
   const { slug } = await params;
+  if (slug !== slug.toLowerCase()) {
+    permanentRedirect(`/authors/${slug.toLowerCase()}`);
+  }
   const author = await readFirestoreAuthorBySlug(slug);
   if (!author || author.status !== "active") notFound();
   const list = booksBy(author);
+  const path = `/authors/${author.slug}`;
   const personJsonLd = {
     "@context": "https://schema.org",
     "@type": "Person",
+    "@id": `${absoluteUrl(path)}#person`,
     name: author.name,
     ...(author.nameUrdu ? { alternateName: author.nameUrdu } : {}),
-    url: absoluteUrl(`/authors/${author.slug}`),
+    url: absoluteUrl(path),
     ...(author.image ? { image: absoluteUrl(author.image) } : {}),
     ...(author.bio ? { description: author.bio } : {}),
   };
   return (
     <>
-      <JsonLd data={personJsonLd} />
+      <JsonLd
+        data={[
+          personJsonLd,
+          ...(list.length
+            ? bookListJsonLd({
+                name: `${author.name} Books`,
+                path,
+                description: author.bio,
+                books: list,
+                trail: [
+                  { name: "Authors", path: "/authors" },
+                  { name: author.name, path },
+                ],
+              })
+            : []),
+        ]}
+      />
       <CatalogView
         eyebrow={author.location}
         title={author.name}
