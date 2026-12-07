@@ -1,14 +1,16 @@
 "use client";
 
 import { BookGrid } from "@/components/books/book-grid";
+import { useBooks } from "@/components/providers";
 import { Container } from "@/components/ui/container";
 import { useStore } from "@/context/store-context";
 import { getBookById } from "@/lib/books";
 
 export function WishlistView() {
   const { wishlist } = useStore();
+  const allBooks = useBooks();
   const books = wishlist
-    .map((id) => getBookById(id))
+    .map((id) => getBookById(allBooks, id))
     .filter((book): book is NonNullable<ReturnType<typeof getBookById>> => Boolean(book));
 
   return (

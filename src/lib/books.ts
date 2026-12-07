@@ -1,4 +1,4 @@
-import { books, coupons } from "@/data/books";
+import { coupons } from "@/data/coupons";
 import { scoreMatch } from "@/lib/search";
 import type { AdminAuthor } from "@/lib/admin/types";
 import type { Book, CategorySlug, Coupon } from "@/types";
@@ -14,12 +14,26 @@ export function discountPercent(book: Book) {
   );
 }
 
-export function getBookBySlug(slug: string) {
+export function getBookBySlug(books: Book[], slug: string) {
   return books.find((b) => b.slug === slug);
 }
 
-export function getBookById(id: string) {
-  return books.find((b) => b.id === id);
+/**
+ * Ids six books had before a book's id became its slug. Carts and wishlists
+ * saved in a browser may still hold them.
+ */
+const FORMER_IDS: Record<string, string> = {
+  "mus'haf": "mushaf",
+  "kite-runner": "the-kite-runner",
+  "psychology-of-money": "the-psychology-of-money",
+  "rich-dad": "rich-dad-poor-dad",
+  "1984": "nineteen-eighty-four",
+  "how-to-win-friends": "how-to-win-friends-and-influence-people",
+};
+
+export function getBookById(books: Book[], id: string) {
+  const current = FORMER_IDS[id] ?? id;
+  return books.find((b) => b.id === current);
 }
 
 /** Books reference authors by slug, but some Firestore authors use generated document ids. */
@@ -43,11 +57,22 @@ export function getAuthorName(authorId: string, authors: AdminAuthor[]) {
   );
 }
 
-export function booksByCategory(slug: CategorySlug) {
-  return books.filter((b) => b.categorySlugs.includes(slug));
+/**
+ * Whether a book belongs on a category's shelf. The Urdu and English shelves
+ * go by the book's language, so a book appears there even when that category
+ * was not ticked for it.
+ */
+export function inCategory(book: Book, slug: CategorySlug) {
+  if (slug === "urdu" && book.language === "Urdu") return true;
+  if (slug === "english" && book.language === "English") return true;
+  return book.categorySlugs.includes(slug);
 }
 
-export function relatedBooks(book: Book, limit = 8) {
+export function booksByCategory(books: Book[], slug: CategorySlug) {
+  return books.filter((b) => inCategory(b, slug));
+}
+
+export function relatedBooks(books: Book[], book: Book, limit = 8) {
   return books
     .filter((b) => b.id !== book.id)
     .map((b) => ({
@@ -69,7 +94,11 @@ export function relatedBooks(book: Book, limit = 8) {
  * some books match every word exactly, spelling guesses are left out, so
  * "peer" finds Peer-e-Kamil and not Rich Dad Poor Dad.
  */
-export function searchBooks(query: string, authors: AdminAuthor[]) {
+export function searchBooks(
+  books: Book[],
+  query: string,
+  authors: AdminAuthor[],
+) {
   if (!query.trim()) return [];
   const matches = books
     .map((b, index) => ({

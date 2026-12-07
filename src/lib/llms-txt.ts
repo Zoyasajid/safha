@@ -1,9 +1,9 @@
-import { books } from "@/data/books";
 import { categories } from "@/data/categories";
 import type { AdminAuthor } from "@/lib/admin/types";
 import { DELIVERY_RATES, findAuthor, getAuthorName } from "@/lib/books";
 import { SITE } from "@/lib/constants";
 import { absoluteUrl } from "@/lib/seo";
+import type { Book } from "@/types";
 
 /**
  * The text of /llms.txt (llmstxt.org): a short, plain introduction for AI
@@ -20,9 +20,9 @@ const oneLine = (text: string, max = 160) => {
 const linkText = (text: string) => oneLine(text, 120).replace(/[[\]]/g, "");
 const rupees = (value: number) => `Rs. ${value.toLocaleString("en-PK")}`;
 
-export function buildLlmsTxt(authors: AdminAuthor[]) {
+export function buildLlmsTxt(books: Book[], authors: AdminAuthor[]) {
   const inStock = books.filter((b) => b.stock > 0);
-  const bookLine = (b: (typeof books)[number]) => {
+  const bookLine = (b: Book) => {
     const author = getAuthorName(b.authorId, authors);
     const price = b.originalPrice
       ? `${rupees(b.price)} (was ${rupees(b.originalPrice)})`

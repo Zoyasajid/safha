@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { getBookById } from "@/lib/books";
-import type { Address, CartItem, Order, User } from "@/types";
+import type { Address, Book, CartItem, Order, User } from "@/types";
 
 type ToastAction = { label: string; href: string };
 type Toast = { id: number; message: string; action?: ToastAction } | null;
@@ -63,7 +63,13 @@ const defaultAddresses: Address[] = [
   },
 ];
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
+export function StoreProvider({
+  books,
+  children,
+}: {
+  books: Book[];
+  children: React.ReactNode;
+}) {
   const [hydrated, setHydrated] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
@@ -110,7 +116,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const addToCart = useCallback(
     (bookId: string, quantity = 1) => {
-      const book = getBookById(bookId);
+      const book = getBookById(books, bookId);
       if (!book || book.stock <= 0) {
         notify("This title is currently out of stock.");
         return;
@@ -133,11 +139,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         href: "/cart",
       });
     },
-    [cart, notify],
+    [books, cart, notify],
   );
 
   const updateQty = useCallback((bookId: string, quantity: number) => {
-    const book = getBookById(bookId);
+    const book = getBookById(books, bookId);
     if (!book) return;
     if (quantity <= 0) {
       setCart((prev) => prev.filter((i) => i.bookId !== bookId));
@@ -150,7 +156,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           : i,
       ),
     );
-  }, []);
+  }, [books]);
 
   const removeFromCart = useCallback((bookId: string) => {
     setCart((prev) => prev.filter((i) => i.bookId !== bookId));
@@ -226,7 +232,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const cartCount = cart.reduce((n, i) => n + i.quantity, 0);
   const cartSubtotal = cart.reduce((n, i) => {
-    const book = getBookById(i.bookId);
+    const book = getBookById(books, i.bookId);
     return n + (book ? book.price * i.quantity : 0);
   }, 0);
 

@@ -1,20 +1,22 @@
 import { AdminProductForm } from "@/components/admin/admin-product-form";
-import { emptyProduct } from "@/app/api/admin/products/route";
+import { emptyProduct } from "@/lib/admin/products";
 import { requireAdmin } from "@/lib/admin/auth";
-import { readFirestoreAuthors } from "@/lib/admin/firestore-authors";
-import { readDb } from "@/lib/admin/store";
+import { db } from "@/lib/admin/cache";
 import { redirect } from "next/navigation";
 
 export default async function NewProductPage() {
   const auth = await requireAdmin();
   if (!auth.ok) redirect("/admin/login");
-  const [db, authors] = await Promise.all([readDb(), readFirestoreAuthors()]);
+  const [categories, authors] = await Promise.all([
+    db.categories(),
+    db.authors(),
+  ]);
   const now = new Date().toISOString();
   return (
     <AdminProductForm
       product={emptyProduct("new-product", now)}
       authors={authors}
-      categories={db.categories}
+      categories={categories}
     />
   );
 }

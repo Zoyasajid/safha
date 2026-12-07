@@ -9,6 +9,7 @@ import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { Providers } from "@/components/providers";
 import { JsonLd } from "@/components/seo/json-ld";
+import { getAuthors, getBooks } from "@/lib/catalog";
 import { SITE } from "@/lib/constants";
 import { DEFAULT_OG_IMAGE, isSiteIndexingEnabled, SITE_URL } from "@/lib/seo";
 import "./globals.css";
@@ -33,7 +34,7 @@ const nastaliq = Noto_Nastaliq_Urdu({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Safha — Bookshop in Karachi | Urdu & English Books",
+    default: "Safha | Bookshop in Karachi | Urdu & English Books",
     template: "%s | Safha Bookshop Karachi",
   },
   description: SITE.description,
@@ -53,7 +54,7 @@ export const metadata: Metadata = {
   category: "books",
   openGraph: {
     siteName: SITE.name,
-    title: "Safha — Bookshop in Karachi | Urdu & English Books",
+    title: "Safha | Bookshop in Karachi | Urdu & English Books",
     description: SITE.description,
     locale: "en_PK",
     type: "website",
@@ -150,6 +151,11 @@ const storeJsonLd = [
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const isAdmin = (await headers()).get("x-admin-route") === "1";
+  // The shop's books and authors, for the cart, wishlist and search on every
+  // page. Both come from the server cache, not a Firestore read per visit.
+  const [books, authors] = isAdmin
+    ? [[], []]
+    : await Promise.all([getBooks(), getAuthors().catch(() => [])]);
   return (
     <html
       lang="en"
@@ -158,7 +164,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col bg-cream font-sans text-ink">
         {!isAdmin && <JsonLd data={storeJsonLd} />}
-        <Providers>
+        <Providers books={books} authors={authors}>
           {!isAdmin && <Header />}
           <main className="flex-1">{children}</main>
           {!isAdmin && <Footer />}

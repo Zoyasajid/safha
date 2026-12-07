@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Container } from "@/components/ui/container";
-import { books } from "@/data/books";
 import { categories } from "@/data/categories";
-import { readFirestoreAuthors } from "@/lib/admin/firestore-authors";
 import { findAuthor } from "@/lib/books";
+import { getAuthors, getBooks } from "@/lib/catalog";
 import { pageMetadata } from "@/lib/seo";
 
 /** Rebuilt at most hourly, like /sitemap.xml. */
@@ -61,7 +60,10 @@ function LinkList({
 
 /** A plain page of links, so every book and author is one click from the footer. */
 export default async function SitemapPage() {
-  const authors = await readFirestoreAuthors().catch(() => []);
+  const [authors, books] = await Promise.all([
+    getAuthors().catch(() => []),
+    getBooks(),
+  ]);
   const authorLinks = authors
     .filter(
       (a) =>

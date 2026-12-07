@@ -3,7 +3,7 @@ import { pageMetadata } from "@/lib/seo";
 import { CatalogView } from "@/components/catalog/catalog-view";
 import { JsonLd } from "@/components/seo/json-ld";
 import { bookListJsonLd } from "@/lib/structured-data";
-import { books } from "@/data/books";
+import { getBooks } from "@/lib/catalog";
 
 export const metadata: Metadata = pageMetadata({
   title: "Book Deals & Discounts",
@@ -12,8 +12,8 @@ export const metadata: Metadata = pageMetadata({
   path: "/deals",
 });
 
-export default function DealsPage() {
-  const list = books.filter((b) => b.originalPrice);
+export default async function DealsPage() {
+  const list = (await getBooks()).filter((b) => b.originalPrice);
   return (
     <>
       <JsonLd

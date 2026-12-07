@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { CatalogView } from "@/components/catalog/catalog-view";
 import { JsonLd } from "@/components/seo/json-ld";
-import { books } from "@/data/books";
-import { readFirestoreAuthorBySlug } from "@/lib/admin/firestore-authors";
 import type { AdminAuthor } from "@/lib/admin/types";
+import { getAuthors, getBooks } from "@/lib/catalog";
 import { absoluteUrl, pageMetadata, snippet } from "@/lib/seo";
 import { bookListJsonLd } from "@/lib/structured-data";
 
@@ -13,19 +12,24 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
 
 /** Books point at an author by slug, or by the author's Firestore id. */
-function booksBy(author: AdminAuthor) {
-  return books.filter(
+/** Only active authors have a page. */
+async function authorBySlug(slug: string) {
+  return (await getAuthors()).find((author) => author.slug === slug);
+}
+
+async function booksBy(author: AdminAuthor) {
+  return (await getBooks()).filter(
     (b) => b.authorId === author.id || b.authorId === author.slug,
   );
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const author = await readFirestoreAuthorBySlug(slug.toLowerCase());
-  if (!author || author.status !== "active") {
+  const author = await authorBySlug(slug.toLowerCase());
+  if (!author) {
     return { title: "Author not found", robots: { index: false } };
   }
-  const list = booksBy(author);
+  const list = await booksBy(author);
   const titles = list
     .slice(0, 3)
     .map((b) => b.title)
@@ -48,9 +52,9 @@ export default async function AuthorPage({ params }: Props) {
   if (slug !== slug.toLowerCase()) {
     permanentRedirect(`/authors/${slug.toLowerCase()}`);
   }
-  const author = await readFirestoreAuthorBySlug(slug);
-  if (!author || author.status !== "active") notFound();
-  const list = booksBy(author);
+  const author = await authorBySlug(slug);
+  if (!author) notFound();
+  const list = await booksBy(author);
   const path = `/authors/${author.slug}`;
   const personJsonLd = {
     "@context": "https://schema.org",

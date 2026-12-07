@@ -8,6 +8,7 @@ import { Container } from "@/components/ui/container";
 import { categories } from "@/data/categories";
 import {
   getAuthorName,
+  inCategory,
   sortBooks,
   type SortValue,
   sortOptions,
@@ -46,10 +47,7 @@ export function CatalogView({
 
   const filtered = useMemo(() => {
     const list = books.filter((b) => {
-      if (
-        category !== "all" &&
-        !b.categorySlugs.includes(category as CategorySlug)
-      )
+      if (category !== "all" && !inCategory(b, category as CategorySlug))
         return false;
       if (author !== "all" && b.authorId !== author) return false;
       if (language !== "all" && b.language !== language) return false;

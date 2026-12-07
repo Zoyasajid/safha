@@ -6,6 +6,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { bookListJsonLd } from "@/lib/structured-data";
 import { categories } from "@/data/categories";
 import { booksByCategory } from "@/lib/books";
+import { getBooks } from "@/lib/catalog";
 import type { CategorySlug } from "@/types";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const cat = categories.find((c) => c.slug === slug);
   if (!cat) return { title: "Category not found", robots: { index: false } };
-  const count = booksByCategory(cat.slug).length;
+  const count = booksByCategory(await getBooks(), cat.slug).length;
   return pageMetadata({
     title: cat.name,
     description: snippet(
@@ -36,7 +37,7 @@ export default async function CategoryPage({ params }: Props) {
   }
   const cat = categories.find((c) => c.slug === slug);
   if (!cat) notFound();
-  const list = booksByCategory(slug as CategorySlug);
+  const list = booksByCategory(await getBooks(), slug as CategorySlug);
   return (
     <>
       <JsonLd

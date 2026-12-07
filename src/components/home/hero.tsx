@@ -7,18 +7,17 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Banknote, BookOpen, Search, Truck } from "lucide-react";
 import { Container } from "@/components/ui/container";
+import { useBooks } from "@/components/providers";
 import { getBookById } from "@/lib/books";
 
 // Outer left → centre → outer right. Flat, front-on covers read best in the fan.
-const heroBooks = [
+const heroBookIds = [
   "thank-you-for-leaving",
   "atomic-habits",
   "can-we-be-strangers-again",
   "peer-e-kamil",
   "raja-gidh",
-]
-  .map((id) => getBookById(id))
-  .filter((book) => book !== undefined);
+];
 
 const fan = [
   "left-0 top-[16%] z-0 w-[30%] -rotate-[14deg]",
@@ -37,6 +36,10 @@ const highlights = [
 export function Hero() {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const books = useBooks();
+  const heroBooks = heroBookIds
+    .map((id) => getBookById(books, id))
+    .filter((book) => book !== undefined);
 
   return (
     <section className="relative overflow-hidden border-b border-line">

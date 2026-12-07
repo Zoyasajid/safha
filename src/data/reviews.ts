@@ -64,28 +64,5 @@ export const reviews: Review[] = [
 ];
 
 export function getReviewsForBook(bookId: string) {
-  const found = reviews.filter((r) => r.bookId === bookId);
-  if (found.length) return found;
-  return [
-    {
-      id: `gen-${bookId}-1`,
-      bookId,
-      author: "Hira N.",
-      rating: 5,
-      title: "Beautifully packed",
-      body: "Came wrapped with a Safha bookmark. Delivery across Karachi was prompt.",
-      date: "14 Aug 2026",
-      city: "Karachi",
-    },
-    {
-      id: `gen-${bookId}-2`,
-      bookId,
-      author: "Usman J.",
-      rating: 4,
-      title: "Good print, honest pricing",
-      body: "PKR pricing is fair compared to mall bookshops. Will order again.",
-      date: "29 Jul 2026",
-      city: "Hyderabad",
-    },
-  ];
+  return reviews.filter((r) => r.bookId === bookId);
 }

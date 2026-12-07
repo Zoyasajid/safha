@@ -1,16 +1,42 @@
 import { NextResponse } from "next/server";
 import { guard } from "@/lib/admin/api";
-import { readDb } from "@/lib/admin/store";
-import { readFirestoreAuthors } from "@/lib/admin/firestore-authors";
-import { readFirestoreOrders } from "@/lib/admin/firestore-orders";
+import { db } from "@/lib/admin/cache";
+import type { AdminDB } from "@/lib/admin/types";
 
 export async function GET() {
   const auth = await guard();
   if (!auth.ok) return auth.res;
-  const [db, authors, orders] = await Promise.all([
-    readDb(),
-    readFirestoreAuthors(),
-    readFirestoreOrders(),
+  const [
+    products,
+    categories,
+    authors,
+    customers,
+    orders,
+    reviews,
+    coupons,
+    wishlist,
+    settings,
+  ] = await Promise.all([
+    db.products(),
+    db.categories(),
+    db.authors(),
+    db.customers(),
+    db.orders(),
+    db.reviews(),
+    db.coupons(),
+    db.wishlist(),
+    db.settings(),
   ]);
-  return NextResponse.json({ ...db, authors, orders });
+  const data: AdminDB = {
+    products,
+    categories,
+    authors,
+    customers,
+    orders,
+    reviews,
+    coupons,
+    wishlist,
+    settings,
+  };
+  return NextResponse.json(data);
 }

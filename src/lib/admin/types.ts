@@ -1,6 +1,7 @@
 /**
  * Admin catalog types — independent of the storefront types so the shop UI
- * can stay unchanged. Map to a real DB later by swapping src/lib/admin/store.ts.
+ * can stay unchanged. Records are stored in Firestore: see
+ * src/lib/admin/firestore-catalog.ts, firestore-authors.ts and firestore-orders.ts.
  */
 
 export type AdminLanguage = "Urdu" | "English";

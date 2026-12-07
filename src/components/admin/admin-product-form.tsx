@@ -32,6 +32,11 @@ const fields = [
 ] as const;
 export function AdminProductForm({ product, authors, categories }: Props) {
   const [form, setForm] = useState<AdminProduct | null>(product ?? null);
+  // The "new" page passes a blank product under a placeholder id; once it is
+  // created, later saves update that record instead of adding another.
+  const [savedId, setSavedId] = useState(
+    product && product.id !== "new-product" ? product.id : null,
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -44,11 +49,11 @@ export function AdminProductForm({ product, authors, categories }: Props) {
     setBusy(true);
     setError("");
     setSuccess("");
-    const endpoint = product
-      ? `/api/admin/products/${product.id}`
+    const endpoint = savedId
+      ? `/api/admin/products/${savedId}`
       : "/api/admin/products";
     const response = await fetch(endpoint, {
-      method: product ? "PATCH" : "POST",
+      method: savedId ? "PATCH" : "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(form),
     });
@@ -56,8 +61,9 @@ export function AdminProductForm({ product, authors, categories }: Props) {
     if (!response.ok) setError(data.error ?? "Could not save product.");
     else {
       setForm(data.product);
+      setSavedId(data.product.id);
       setSuccess(
-        product
+        savedId
           ? "Product updated successfully."
           : "Product created successfully.",
       );
@@ -78,7 +84,7 @@ export function AdminProductForm({ product, authors, categories }: Props) {
             Catalogue
           </p>
           <h2 className="mt-1 text-2xl font-semibold text-[#102a43]">
-            {product ? "Edit product" : "Add product"}
+            {savedId ? "Edit product" : "Add product"}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
             Complete the product record used by the storefront.

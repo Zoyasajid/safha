@@ -12,7 +12,7 @@ import {
   Truck,
 } from "lucide-react";
 import { BookCover } from "@/components/books/book-cover";
-import { useAuthors } from "@/components/providers";
+import { useAuthors, useBooks } from "@/components/providers";
 import { Container } from "@/components/ui/container";
 import { useStore } from "@/context/store-context";
 import {
@@ -26,6 +26,7 @@ export function CartView() {
   const { cart, cartCount, updateQty, removeFromCart, cartSubtotal } =
     useStore();
   const authors = useAuthors();
+  const books = useBooks();
   const router = useRouter();
   const shipping = shippingForCity("Karachi", cartSubtotal);
   const total = cartSubtotal + shipping;
@@ -72,7 +73,7 @@ export function CartView() {
           <DeliveryNote subtotal={cartSubtotal} />
           <ul className="mt-6 space-y-4">
             {cart.map((item) => {
-              const book = getBookById(item.bookId);
+              const book = getBookById(books, item.bookId);
               if (!book) return null;
               const atMax = item.quantity >= book.stock;
               return (

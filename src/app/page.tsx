@@ -7,13 +7,13 @@ import {
   Newsletter,
 } from "@/components/home/sections";
 import { Hero } from "@/components/home/hero";
-import { books } from "@/data/books";
+import { getBooks } from "@/lib/catalog";
 import { SITE } from "@/lib/constants";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = {
   ...pageMetadata({
-    title: "Safha — Bookshop in Karachi | Urdu & English Books",
+    title: "Safha | Bookshop in Karachi | Urdu & English Books",
     description: SITE.description,
     path: "/",
   }),
@@ -21,7 +21,8 @@ export const metadata: Metadata = {
   title: { absolute: "Safha — Bookshop in Karachi | Urdu & English Books" },
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const books = await getBooks();
   const featured = books.filter((b) => b.featured);
   const bestsellers = books.filter((b) => b.bestseller);
   const arrivals = books.filter((b) => b.newArrival);

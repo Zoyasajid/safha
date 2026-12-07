@@ -7,6 +7,7 @@ import { Container } from "@/components/ui/container";
 import { useStore } from "@/context/store-context";
 import { CITIES } from "@/lib/constants";
 import { SITE } from "@/lib/constants";
+import { useBooks } from "@/components/providers";
 import { formatPKR, getBookById } from "@/lib/books";
 import type { Address } from "@/types";
 
@@ -124,6 +125,7 @@ export function OrdersList() {
 
 export function OrderDetail({ id }: { id: string }) {
   const { orders } = useStore();
+  const books = useBooks();
   const order = orders.find((o) => o.id === id);
   if (!order) {
     return (
@@ -183,7 +185,7 @@ export function OrderDetail({ id }: { id: string }) {
           <h2 className="font-serif text-2xl">Items</h2>
           <ul className="mt-4 space-y-2 text-sm">
             {order.items.map((i) => {
-              const book = getBookById(i.bookId);
+              const book = getBookById(books, i.bookId);
               return (
                 <li key={i.bookId} className="flex justify-between">
                   <span>

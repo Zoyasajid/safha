@@ -1,23 +1,31 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { books as sourceBooks } from "@/data/books";
+import { coupons as sourceCoupons } from "@/data/coupons";
+import { categories as sourceCategories } from "@/data/categories";
+import {
+  defaultSettings,
+  withoutUndefined,
+} from "@/lib/admin/firestore-catalog";
 import { guard, jsonError, slugify } from "@/lib/admin/api";
 import {
   getFirebaseAdminDb,
   isFirebaseAdminConfigured,
 } from "@/lib/firebase-admin";
-import type { AdminProduct } from "@/lib/admin/types";
+import type {
+  AdminCategory,
+  AdminCoupon,
+  AdminProduct,
+} from "@/lib/admin/types";
+import { refresh } from "@/lib/admin/cache";
 
 function mapBookToProduct(
   book: (typeof sourceBooks)[number],
   index: number,
 ): AdminProduct {
-  const safeYear =
-    Number(book.year) > 0 ? Number(book.year) : new Date().getFullYear();
-  const safeIsbn =
-    book.isbn && book.isbn.trim()
-      ? book.isbn.trim()
-      : `B-${String(index + 1).padStart(4, "0")}-${randomUUID().slice(0, 8)}`;
+  // A missing ISBN, page count or year stays missing: the shop hides them.
+  const isbn = book.isbn?.trim() ?? "";
+  const pages = Number(book.pages) > 0 ? Number(book.pages) : 0;
   const safeSlug = slugify(book.slug || book.title) || `book-${index + 1}`;
   const regularPrice =
     book.originalPrice && book.originalPrice > book.price
@@ -31,7 +39,7 @@ function mapBookToProduct(
 
   return {
     id: randomUUID(),
-    sku: `SF-${safeIsbn.replace(/[^a-zA-Z0-9]/g, "").slice(-6) || String(index + 1).padStart(6, "0")}`,
+    sku: `SF-${isbn.replace(/[^a-zA-Z0-9]/g, "").slice(-6) || String(index + 1).padStart(6, "0")}`,
     slug: safeSlug,
     title: book.title,
     titleUrdu: book.titleUrdu,
@@ -42,10 +50,10 @@ function mapBookToProduct(
     language: book.language,
     bookType: book.format,
     publisher: book.publisher,
-    isbn: safeIsbn,
+    isbn,
     edition: book.edition,
-    publicationDate: `${safeYear}-01-01`,
-    pages: Number(book.pages) > 0 ? Number(book.pages) : 200,
+    publicationDate: Number(book.year) > 0 ? `${book.year}-01-01` : "",
+    pages,
     price: regularPrice,
     salePrice,
     costPrice: Math.round(regularPrice * 0.6),
@@ -62,13 +70,14 @@ function mapBookToProduct(
     bestseller: Boolean(book.bestseller),
     newArrival: Boolean(book.newArrival),
     deal: Boolean(salePrice),
-    status: Number(book.stock) > 0 ? "active" : "inactive",
+    // A book with no stock stays listed, shown as out of stock.
+    status: "active",
     seoTitle: `${book.title} | Safha`,
     seoDescription: book.description.slice(0, 160),
     seoKeywords: [book.title, book.authorId, ...book.categorySlugs].join(", "),
     weightGrams: Math.max(
       180,
-      Math.round((Number(book.pages) > 0 ? Number(book.pages) : 200) * 1.8),
+      Math.round((pages || 200) * 1.8),
     ),
     lengthCm: 21,
     widthCm: 14,
@@ -82,6 +91,61 @@ function mapBookToProduct(
     createdAt: now,
     updatedAt: now,
   };
+}
+
+/**
+ * Adds the shop's categories and coupon codes that Firestore does not have
+ * yet, and the store settings when none are saved. Nothing is overwritten.
+ */
+async function importShopRecords() {
+  const firestore = getFirebaseAdminDb();
+  const now = new Date().toISOString();
+  const categories: AdminCategory[] = sourceCategories.map((category) => ({
+    id: category.slug,
+    slug: category.slug,
+    name: category.name,
+    nameUrdu: category.nameUrdu,
+    description: category.description,
+    status: "active",
+    createdAt: now,
+  }));
+  // The shop's codes carry no end date or usage cap.
+  const coupons: AdminCoupon[] = sourceCoupons.map((coupon) => ({
+    id: `cpn-${coupon.code.toLowerCase()}`,
+    code: coupon.code,
+    label: coupon.label,
+    type: coupon.type,
+    value: coupon.value,
+    minOrder: coupon.minSubtotal ?? 0,
+    startDate: now.slice(0, 10),
+    expiryDate: "2099-12-31",
+    usageLimit: 0,
+    usedCount: 0,
+    active: true,
+  }));
+  const wanted = [
+    ...categories.map((item) => ({
+      ref: firestore.collection("categories").doc(item.id),
+      item,
+    })),
+    ...coupons.map((item) => ({
+      ref: firestore.collection("coupons").doc(item.id),
+      item,
+    })),
+    {
+      ref: firestore.collection("settings").doc("store"),
+      item: defaultSettings,
+    },
+  ];
+  const existing = await firestore.getAll(...wanted.map((entry) => entry.ref));
+  const batch = firestore.batch();
+  let added = 0;
+  wanted.forEach((entry, index) => {
+    if (existing[index].exists) return;
+    batch.create(entry.ref, withoutUndefined(entry.item));
+    added += 1;
+  });
+  if (added > 0) await batch.commit();
 }
 
 export async function POST() {
@@ -109,12 +173,12 @@ export async function POST() {
       .filter((product) => {
         if (
           existingSlugs.has(product.slug) ||
-          existingIsbns.has(product.isbn)
+          (product.isbn && existingIsbns.has(product.isbn))
         ) {
           return false;
         }
         existingSlugs.add(product.slug);
-        existingIsbns.add(product.isbn);
+        if (product.isbn) existingIsbns.add(product.isbn);
         return true;
       });
 
@@ -149,6 +213,8 @@ export async function POST() {
     }
 
     if (batchSize > 0) await batch.commit();
+    await importShopRecords();
+    refresh("products", "categories", "coupons", "settings");
 
     return NextResponse.json(
       {

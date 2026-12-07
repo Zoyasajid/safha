@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { emptyProduct, normalizeProduct } from "@/app/api/admin/products/route";
-import { guard, jsonError, slugify } from "@/lib/admin/api";
-import { readDb, updateDb } from "@/lib/admin/store";
+import { guardDb, jsonError, slugify } from "@/lib/admin/api";
+import { createFirestoreProduct } from "@/lib/admin/firestore-catalog";
+import { emptyProduct, normalizeProduct, toBook } from "@/lib/admin/products";
 import type { AdminProduct } from "@/lib/admin/types";
+import { db, refresh } from "@/lib/admin/cache";
 
 export type BookApiPayload = Partial<AdminProduct> & {
   id?: string;
@@ -12,40 +13,6 @@ export type BookApiPayload = Partial<AdminProduct> & {
   year?: number;
   titleUrdu?: string;
 };
-
-function toBook(product: AdminProduct) {
-  return {
-    id: product.id,
-    slug: product.slug,
-    title: product.title,
-    titleUrdu: product.titleUrdu,
-    authorId: product.authorId,
-    price: product.salePrice ?? product.price,
-    originalPrice: product.salePrice ? product.price : undefined,
-    rating: product.rating,
-    reviewCount: product.reviewCount,
-    stock: product.stock,
-    language: product.language,
-    categorySlugs: product.categoryIds,
-    isbn: product.isbn,
-    publisher: product.publisher,
-    pages: product.pages,
-    edition: product.edition,
-    year: Number(
-      product.publicationDate?.slice(0, 4) ?? new Date().getFullYear(),
-    ),
-    format:
-      (product.bookType as "Paperback" | "Hardcover" | "2-Volume Set") ||
-      "Paperback",
-    description: product.description || product.shortDescription,
-    featured: product.featured,
-    bestseller: product.bestseller,
-    newArrival: product.newArrival,
-    coverImage: product.images?.[0]?.url ?? "",
-    coverTone: product.coverTone,
-    accent: product.accent,
-  };
-}
 
 function normalizeBookPayload(body: BookApiPayload): Partial<AdminProduct> {
   const year = Number(body.year ?? new Date().getFullYear());
@@ -137,34 +104,31 @@ function normalizeBookPayload(body: BookApiPayload): Partial<AdminProduct> {
 }
 
 export async function GET() {
-  const db = await readDb();
-  return NextResponse.json({ books: db.products.map(toBook) });
+  const products = await db.products();
+  return NextResponse.json({ books: products.map(toBook) });
 }
 
 export async function POST(request: Request) {
-  const auth = await guard();
+  const auth = await guardDb();
   if (!auth.ok) return auth.res;
   const body = (await request.json()) as BookApiPayload;
   if (!body.title?.trim()) return jsonError("Book title is required.");
 
   const now = new Date().toISOString();
-  const id = body.id ?? `p-${Date.now()}`;
-  const product = normalizeProduct({
-    ...emptyProduct(id, now),
-    ...normalizeBookPayload(body),
-    id,
-    slug: (body.slug ?? slugify(body.title)).trim() || slugify(body.title),
-    createdAt: now,
-    updatedAt: now,
-  });
-
-  const created = await updateDb((db) => {
-    if (db.products.some((item) => item.slug === product.slug)) {
-      product.slug = `${product.slug}-${Date.now().toString().slice(-4)}`;
-    }
-    db.products.unshift(product);
-    return product;
-  });
-
-  return NextResponse.json({ book: toBook(created) }, { status: 201 });
+  try {
+    const created = await createFirestoreProduct(
+      normalizeProduct({
+        ...emptyProduct("", now),
+        ...normalizeBookPayload(body),
+        slug: (body.slug ?? slugify(body.title)).trim() || slugify(body.title),
+        createdAt: now,
+        updatedAt: now,
+      }),
+    );
+    refresh("products");
+    return NextResponse.json({ book: toBook(created) }, { status: 201 });
+  } catch (error) {
+    console.error("Failed to create book:", error);
+    return jsonError("Unable to save book to Firebase.", 500);
+  }
 }

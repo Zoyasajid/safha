@@ -3,7 +3,7 @@ import { pageMetadata } from "@/lib/seo";
 import { CatalogView } from "@/components/catalog/catalog-view";
 import { JsonLd } from "@/components/seo/json-ld";
 import { bookListJsonLd } from "@/lib/structured-data";
-import { books } from "@/data/books";
+import { getBooks } from "@/lib/catalog";
 
 export const metadata: Metadata = pageMetadata({
   title: "Book Categories",
@@ -12,8 +12,8 @@ export const metadata: Metadata = pageMetadata({
   path: "/categories",
 });
 
-export default function CategoriesPage() {
-  const list = books;
+export default async function CategoriesPage() {
+  const list = await getBooks();
   return (
     <>
       <JsonLd

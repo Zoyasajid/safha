@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 export function Reveal({
   children,
@@ -32,11 +32,15 @@ export function Stagger({
   children: ReactNode;
   className?: string;
 }) {
+  // Shown once scrolled into view. Held in state (not `whileInView`) so items
+  // added later, e.g. by a filter, also animate in instead of staying hidden.
+  const [shown, setShown] = useState(false);
   return (
     <motion.div
       className={className}
       initial="hidden"
-      whileInView="show"
+      animate={shown ? "show" : "hidden"}
+      onViewportEnter={() => setShown(true)}
       viewport={{ once: true, margin: "-60px" }}
       variants={{
         hidden: {},

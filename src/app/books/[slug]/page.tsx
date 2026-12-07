@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ProductView } from "@/components/books/product-view";
 import { JsonLd } from "@/components/seo/json-ld";
-import { books } from "@/data/books";
 import { categories } from "@/data/categories";
-import { getAuthorName, getBookBySlug, shippingForCity } from "@/lib/books";
 import {
-  readFirestoreAuthorById,
-  readFirestoreAuthorBySlug,
-} from "@/lib/admin/firestore-authors";
+  findAuthor,
+  getAuthorName,
+  getBookBySlug,
+  shippingForCity,
+} from "@/lib/books";
+import { db } from "@/lib/admin/cache";
+import { getBooks } from "@/lib/catalog";
 import { absoluteUrl, pageMetadata, snippet } from "@/lib/seo";
 import {
   breadcrumbJsonLd,
@@ -20,15 +22,13 @@ import type { Book } from "@/types";
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateStaticParams() {
-  return books.map((b) => ({ slug: b.slug }));
+  return (await getBooks()).map((b) => ({ slug: b.slug }));
 }
 
 /** Books reference authors by slug; some Firestore authors use generated ids. */
 async function authorFor(book: Book) {
   try {
-    const author =
-      (await readFirestoreAuthorById(book.authorId)) ??
-      (await readFirestoreAuthorBySlug(book.authorId));
+    const author = findAuthor(book.authorId, await db.authors());
     if (author) return { name: author.name, slug: author.slug };
   } catch {
     // Firestore unavailable: fall back to a readable name from the id.
@@ -42,7 +42,7 @@ function coverUrl(book: Book) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const book = getBookBySlug(slug);
+  const book = getBookBySlug(await getBooks(), slug);
   if (!book) return { title: "Book not found", robots: { index: false } };
   const author = await authorFor(book);
   const title = `${book.title} by ${author.name}`;
@@ -76,7 +76,7 @@ export default async function BookPage({ params }: Props) {
   if (slug !== slug.toLowerCase()) {
     permanentRedirect(`/books/${slug.toLowerCase()}`);
   }
-  const book = getBookBySlug(slug);
+  const book = getBookBySlug(await getBooks(), slug);
   if (!book) notFound();
   const author = await authorFor(book);
   const url = absoluteUrl(`/books/${book.slug}`);

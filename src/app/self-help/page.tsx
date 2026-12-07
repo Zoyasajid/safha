@@ -4,6 +4,7 @@ import { CatalogView } from "@/components/catalog/catalog-view";
 import { JsonLd } from "@/components/seo/json-ld";
 import { bookListJsonLd } from "@/lib/structured-data";
 import { booksByCategory } from "@/lib/books";
+import { getBooks } from "@/lib/catalog";
 
 export const metadata: Metadata = pageMetadata({
   title: "Self-Help Books",
@@ -12,8 +13,8 @@ export const metadata: Metadata = pageMetadata({
   path: "/self-help",
 });
 
-export default function SelfHelpPage() {
-  const list = booksByCategory("self-help");
+export default async function SelfHelpPage() {
+  const list = booksByCategory(await getBooks(), "self-help");
   return (
     <>
       <JsonLd

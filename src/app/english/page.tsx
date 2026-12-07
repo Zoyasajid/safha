@@ -4,6 +4,7 @@ import { CatalogView } from "@/components/catalog/catalog-view";
 import { JsonLd } from "@/components/seo/json-ld";
 import { bookListJsonLd } from "@/lib/structured-data";
 import { booksByCategory } from "@/lib/books";
+import { getBooks } from "@/lib/catalog";
 
 export const metadata: Metadata = pageMetadata({
   title: "English Books",
@@ -12,8 +13,8 @@ export const metadata: Metadata = pageMetadata({
   path: "/english",
 });
 
-export default function EnglishPage() {
-  const list = booksByCategory("english");
+export default async function EnglishPage() {
+  const list = booksByCategory(await getBooks(), "english");
   return (
     <>
       <JsonLd

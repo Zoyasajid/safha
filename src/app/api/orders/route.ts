@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { applyCoupon, getBookById, shippingForCity } from "@/lib/books";
+import { getBooks } from "@/lib/catalog";
 import {
   getFirebaseAdminDb,
   isFirebaseAdminConfigured,
 } from "@/lib/firebase-admin";
+import { refresh } from "@/lib/admin/cache";
 import { CITIES } from "@/lib/constants";
 import { sendAdminOrderNotification } from "@/lib/email/admin-order-notification";
 import type { OnlinePaymentMethod, PaymentMethod } from "@/types";
@@ -74,6 +76,7 @@ export async function POST(request: Request) {
       );
     }
 
+    const books = await getBooks();
     const items = [];
     for (const item of body.items) {
       if (!item || typeof item !== "object") {
@@ -86,7 +89,8 @@ export async function POST(request: Request) {
         bookId?: unknown;
         quantity?: unknown;
       };
-      const book = typeof bookId === "string" ? getBookById(bookId) : undefined;
+      const book =
+        typeof bookId === "string" ? getBookById(books, bookId) : undefined;
       if (
         !book ||
         typeof quantity !== "number" ||
@@ -154,6 +158,7 @@ export async function POST(request: Request) {
     };
 
     await orderRef.set(order);
+    refresh("orders");
     await sendAdminOrderNotification(order);
 
     return NextResponse.json({

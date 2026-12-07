@@ -1,32 +1,37 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext } from "react";
 import type { AdminAuthor } from "@/lib/admin/types";
+import type { Book } from "@/types";
 import { StoreProvider } from "@/context/store-context";
 
 const AuthorsContext = createContext<AdminAuthor[]>([]);
+
+const BooksContext = createContext<Book[]>([]);
 
 export function useAuthors() {
   return useContext(AuthorsContext);
 }
 
-export function Providers({ children }: { children: React.ReactNode }) {
-  const [authors, setAuthors] = useState<AdminAuthor[]>([]);
+/** The shop's books, loaded from the database by the root layout. */
+export function useBooks() {
+  return useContext(BooksContext);
+}
 
-  useEffect(() => {
-    fetch("/api/authors", { cache: "no-store" })
-      .then(async (response) => {
-        if (response.ok) {
-          const data = (await response.json()) as { authors: AdminAuthor[] };
-          setAuthors(data.authors);
-        }
-      })
-      .catch(() => setAuthors([]));
-  }, []);
-
+export function Providers({
+  books,
+  authors,
+  children,
+}: {
+  books: Book[];
+  authors: AdminAuthor[];
+  children: React.ReactNode;
+}) {
   return (
-    <AuthorsContext.Provider value={authors}>
-      <StoreProvider>{children}</StoreProvider>
-    </AuthorsContext.Provider>
+    <BooksContext.Provider value={books}>
+      <AuthorsContext.Provider value={authors}>
+        <StoreProvider books={books}>{children}</StoreProvider>
+      </AuthorsContext.Provider>
+    </BooksContext.Provider>
   );
 }

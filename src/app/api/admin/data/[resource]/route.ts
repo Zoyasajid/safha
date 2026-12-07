@@ -1,35 +1,31 @@
 import { NextResponse } from "next/server";
 import { guard, jsonError, slugify } from "@/lib/admin/api";
-import { readDb, updateDb } from "@/lib/admin/store";
+import { db, refresh, type CachedList } from "@/lib/admin/cache";
+import {
+  createRecord,
+  deleteCategory,
+  deleteRecord,
+  updateRecord,
+  updateSettings,
+  type RecordCollection,
+} from "@/lib/admin/firestore-catalog";
 import {
   createFirestoreAuthor,
   deleteFirestoreAuthor,
-  readFirestoreAuthors,
   updateFirestoreAuthor,
 } from "@/lib/admin/firestore-authors";
 import { isFirebaseAdminConfigured } from "@/lib/firebase-admin";
 import {
   deleteFirestoreOrder,
   isOrderStatus,
-  readFirestoreOrders,
   updateFirestoreOrderStatus,
 } from "@/lib/admin/firestore-orders";
 import type {
   AdminCategory,
   AdminCoupon,
-  AdminCustomer,
-  AdminReview,
   StoreSettings,
 } from "@/lib/admin/types";
 
-type Resource =
-  | "categories"
-  | "authors"
-  | "orders"
-  | "customers"
-  | "reviews"
-  | "coupons"
-  | "settings";
 type Ctx = { params: Promise<{ resource: string }> };
 
 const collections = [
@@ -41,6 +37,8 @@ const collections = [
   "coupons",
   "settings",
 ];
+/** Resources kept in their own Firestore collection (or the settings doc). */
+const editable = ["categories", "customers", "reviews", "coupons", "settings"];
 
 export async function GET(_: Request, ctx: Ctx) {
   const auth = await guard();
@@ -48,14 +46,9 @@ export async function GET(_: Request, ctx: Ctx) {
   const { resource } = await ctx.params;
   if (!collections.includes(resource))
     return jsonError("Resource not found.", 404);
-  if (resource === "orders") {
-    return NextResponse.json({ orders: await readFirestoreOrders() });
-  }
-  if (resource === "authors") {
-    return NextResponse.json({ authors: await readFirestoreAuthors() });
-  }
-  const db = await readDb();
-  return NextResponse.json({ [resource]: db[resource as Resource] });
+  return NextResponse.json({
+    [resource]: await db[resource as CachedList](),
+  });
 }
 
 export async function POST(request: Request, ctx: Ctx) {
@@ -88,6 +81,7 @@ export async function POST(request: Request, ctx: Ctx) {
         status: body.status === "inactive" ? "inactive" : "active",
         createdAt: now,
       });
+      refresh(resource as CachedList);
       return NextResponse.json({ item: author }, { status: 201 });
     } catch (error) {
       const firestoreError = error as { code?: number | string };
@@ -100,12 +94,24 @@ export async function POST(request: Request, ctx: Ctx) {
       return jsonError("Unable to save author to Firebase.", 500);
     }
   }
-  const created = await updateDb((db) => {
+  if (!isFirebaseAdminConfigured()) {
+    return jsonError("Firebase Admin credentials are not configured.", 503);
+  }
+  try {
     if (resource === "categories") {
-      if (typeof body.name !== "string" || !body.name.trim()) return null;
+      if (typeof body.name !== "string" || !body.name.trim()) {
+        return jsonError("A valid category name is required.");
+      }
+      // Books point at a category by its slug, so the slug is the record id.
+      const slug = slugify(
+        typeof body.slug === "string" && body.slug.trim()
+          ? body.slug
+          : body.name,
+      );
+      if (!slug) return jsonError("A valid category name is required.");
       const item: AdminCategory = {
-        id: `cat-${Date.now()}`,
-        slug: typeof body.slug === "string" ? body.slug : slugify(body.name),
+        id: slug,
+        slug,
         name: body.name.trim(),
         description: String(body.description ?? ""),
         image: typeof body.image === "string" ? body.image : undefined,
@@ -113,14 +119,19 @@ export async function POST(request: Request, ctx: Ctx) {
         status: body.status === "inactive" ? "inactive" : "active",
         createdAt: now,
       };
-      db.categories.unshift(item);
-      return item;
+      const created = await createRecord("categories", item);
+      if (!created) return jsonError("This category already exists.", 409);
+      refresh(resource as CachedList);
+      return NextResponse.json({ item: created }, { status: 201 });
     }
     if (resource === "coupons") {
-      if (typeof body.code !== "string" || !body.code.trim()) return null;
+      if (typeof body.code !== "string" || !body.code.trim()) {
+        return jsonError("A valid coupon code is required.");
+      }
+      const code = body.code.trim().toUpperCase();
       const item: AdminCoupon = {
-        id: `coupon-${Date.now()}`,
-        code: body.code.trim().toUpperCase(),
+        id: `cpn-${slugify(code)}`,
+        code,
         label: String(body.label ?? "Promotion"),
         type: body.type === "fixed" ? "fixed" : "percent",
         value: Number(body.value ?? 0),
@@ -132,13 +143,16 @@ export async function POST(request: Request, ctx: Ctx) {
         usedCount: 0,
         active: true,
       };
-      db.coupons.unshift(item);
-      return item;
+      const created = await createRecord("coupons", item);
+      if (!created) return jsonError("This coupon code already exists.", 409);
+      refresh(resource as CachedList);
+      return NextResponse.json({ item: created }, { status: 201 });
     }
-    return null;
-  });
-  if (!created) return jsonError("A valid name or code is required.");
-  return NextResponse.json({ item: created }, { status: 201 });
+  } catch (error) {
+    console.error(`Failed to create ${resource}:`, error);
+    return jsonError("Unable to save to Firebase.", 500);
+  }
+  return jsonError("Resource not found.", 404);
 }
 
 export async function PATCH(request: Request, ctx: Ctx) {
@@ -155,6 +169,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
     try {
       const item = await updateFirestoreOrderStatus(body.id, body.status);
       if (!item) return jsonError("Order not found.", 404);
+      refresh(resource as CachedList);
       return NextResponse.json({ item });
     } catch {
       return jsonError("Unable to update order status.", 500);
@@ -184,27 +199,32 @@ export async function PATCH(request: Request, ctx: Ctx) {
         status: body.status === "inactive" ? "inactive" : "active",
       });
       if (!updated) return jsonError("Author not found.", 404);
+      refresh(resource as CachedList);
       return NextResponse.json({ item: updated });
     } catch {
       return jsonError("Unable to update author in Firebase.", 500);
     }
   }
-  const updated = await updateDb((db) => {
+  if (!isFirebaseAdminConfigured()) {
+    return jsonError("Firebase Admin credentials are not configured.", 503);
+  }
+  if (!editable.includes(resource)) return jsonError("Resource not found.", 404);
+  try {
     if (resource === "settings") {
-      db.settings = { ...db.settings, ...body } as StoreSettings;
-      return db.settings;
+      const item = await updateSettings(body as Partial<StoreSettings>);
+      refresh(resource as CachedList);
+      return NextResponse.json({ item });
     }
-    if (!body.id) return null;
-    const list = db[resource as Exclude<Resource, "settings">] as Array<{
-      id: string;
-    }>;
-    const index = list.findIndex((item) => item.id === body.id);
-    if (index < 0) return null;
-    list[index] = { ...list[index], ...body, id: body.id };
-    return list[index];
-  });
-  if (!updated) return jsonError("Record not found.", 404);
-  return NextResponse.json({ item: updated });
+    if (!body.id) return jsonError("Record id is required.");
+    const { id, ...patch } = body;
+    const item = await updateRecord(resource as RecordCollection, id, patch);
+    if (!item) return jsonError("Record not found.", 404);
+    refresh(resource as CachedList);
+    return NextResponse.json({ item });
+  } catch (error) {
+    console.error(`Failed to update ${resource}:`, error);
+    return jsonError("Unable to save to Firebase.", 500);
+  }
 }
 
 export async function DELETE(request: Request, ctx: Ctx) {
@@ -226,6 +246,7 @@ export async function DELETE(request: Request, ctx: Ctx) {
       const results = await Promise.all(orderIds.map(deleteFirestoreOrder));
       const deleted = results.filter(Boolean).length;
       if (deleted === 0) return jsonError("Order not found.", 404);
+      refresh(resource as CachedList);
       return NextResponse.json({ ok: true, deleted });
     } catch {
       return jsonError("Unable to delete order.", 500);
@@ -240,18 +261,26 @@ export async function DELETE(request: Request, ctx: Ctx) {
     try {
       const removed = await deleteFirestoreAuthor(id);
       if (!removed) return jsonError("Author not found.", 404);
+      refresh(resource as CachedList);
       return NextResponse.json({ ok: true });
     } catch {
       return jsonError("Unable to delete author from Firebase.", 500);
     }
   }
-  const removed = await updateDb((db) => {
-    const key = resource as Exclude<Resource, "settings">;
-    const list = db[key] as Array<{ id: string }>;
-    const before = list.length;
-    (db[key] as Array<{ id: string }>) = list.filter((item) => item.id !== id);
-    return before !== list.length;
-  });
-  if (!removed) return jsonError("Record not found.", 404);
-  return NextResponse.json({ ok: true });
+  if (!isFirebaseAdminConfigured()) {
+    return jsonError("Firebase Admin credentials are not configured.", 503);
+  }
+  if (!editable.includes(resource)) return jsonError("Resource not found.", 404);
+  try {
+    const removed =
+      resource === "categories"
+        ? await deleteCategory(id)
+        : await deleteRecord(resource as RecordCollection, id);
+    if (!removed) return jsonError("Record not found.", 404);
+    refresh(resource as CachedList);
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error(`Failed to delete ${resource}:`, error);
+    return jsonError("Unable to delete from Firebase.", 500);
+  }
 }

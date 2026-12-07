@@ -52,27 +52,43 @@ const date = (value: string) =>
     year: "numeric",
   }).format(new Date(value));
 
+/**
+ * The last data loaded, kept while the admin is open: moving between sections
+ * shows it at once and refreshes it in the background.
+ */
+let lastLoaded: AdminDB | null = null;
+
 export function AdminWorkspace({ section }: { section: Section }) {
-  const [db, setDb] = useState<AdminDB | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [db, setDb] = useState<AdminDB | null>(lastLoaded);
+  const [loading, setLoading] = useState(lastLoaded === null);
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
+  // Keeps what is on screen until the fresh data arrives.
   async function load() {
-    setLoading(true);
     const response = await fetch("/api/admin/overview", { cache: "no-store" });
-    if (response.ok) setDb(await response.json());
+    if (response.ok) {
+      lastLoaded = (await response.json()) as AdminDB;
+      setDb(lastLoaded);
+    }
     setLoading(false);
   }
   useEffect(() => {
     fetch("/api/admin/overview", { cache: "no-store" }).then(
       async (response) => {
-        if (response.ok) setDb(await response.json());
+        if (response.ok) {
+          lastLoaded = (await response.json()) as AdminDB;
+          setDb(lastLoaded);
+        }
         setLoading(false);
       },
     );
   }, []);
   async function mutate(resource: string, method: string, body: unknown) {
-    const response = await fetch(`/api/admin/data/${resource}`, {
+    // Product routes sit beside /data, not under it.
+    const endpoint = resource.startsWith("products")
+      ? `/api/admin/${resource}`
+      : `/api/admin/data/${resource}`;
+    const response = await fetch(endpoint, {
       method,
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
@@ -476,11 +492,9 @@ function Products({
   async function importBooks() {
     setImportingBooks(true);
     try {
-      console.log("Importing books from src/data/books into the database...");
       const response = await fetch("/api/admin/books/import", {
         method: "POST",
       });
-      console.log("Response from import API:", response);
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         alert(data.error ?? "Could not import books.");
@@ -494,6 +508,7 @@ function Products({
       alert(
         `${data.imported} books added to Firebase. ${data.skipped} already existed and were skipped.`,
       );
+      await refresh();
     } catch (error) {
       console.error("Failed to import books:", error);
       alert("Something went wrong while importing books.");
@@ -517,7 +532,7 @@ function Products({
   async function deleteProduct(id: string) {
     if (confirm("Delete this product permanently?")) {
       await fetch(`/api/admin/products/${id}`, { method: "DELETE" });
-      location.reload();
+      await refresh();
     }
   }
   return (

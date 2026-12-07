@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { BookCover } from "@/components/books/book-cover";
+import { useBooks } from "@/components/providers";
 import { DeliveryNote } from "@/components/cart/cart-view";
 import { Container } from "@/components/ui/container";
 import { useStore } from "@/context/store-context";
@@ -28,6 +29,7 @@ import type { Address, OnlinePaymentMethod, PaymentMethod } from "@/types";
 
 export function CheckoutView() {
   const { cart, cartSubtotal, user, placeOrder } = useStore();
+  const books = useBooks();
   const router = useRouter();
   const [city, setCity] = useState("Karachi");
   const [fullName, setFullName] = useState(user?.name ?? "");
@@ -57,11 +59,11 @@ export function CheckoutView() {
     () =>
       cart
         .map((i) => {
-          const book = getBookById(i.bookId);
+          const book = getBookById(books, i.bookId);
           return book ? { ...i, book } : null;
         })
         .filter(Boolean),
-    [cart],
+    [books, cart],
   );
 
   if (!cart.length) {

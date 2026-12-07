@@ -5,8 +5,7 @@ import Link from "next/link";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Container } from "@/components/ui/container";
 import { breadcrumbJsonLd } from "@/lib/structured-data";
-import { books } from "@/data/books";
-import { readFirestoreAuthors } from "@/lib/admin/firestore-authors";
+import { getAuthors, getBooks } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +17,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function AuthorsPage() {
-  const authors = (await readFirestoreAuthors()).filter(
-    (author) => author.status === "active",
-  );
+  const [books, authors] = await Promise.all([getBooks(), getAuthors()]);
 
   const listJsonLd = [
     {

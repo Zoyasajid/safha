@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
-import { readFirestoreAuthors } from "@/lib/admin/firestore-authors";
+import { getAuthors } from "@/lib/catalog";
 
 export async function GET() {
   try {
-    const authors = (await readFirestoreAuthors()).filter(
-      (author) => author.status === "active",
-    );
+    const authors = await getAuthors();
     return NextResponse.json({ authors });
   } catch (error) {
     console.error("Failed to read authors from Firebase:", error);

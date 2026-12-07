@@ -1,8 +1,7 @@
 import type { MetadataRoute } from "next";
-import { books } from "@/data/books";
 import { categories } from "@/data/categories";
-import { readFirestoreAuthors } from "@/lib/admin/firestore-authors";
 import { findAuthor } from "@/lib/books";
+import { getAuthors, getBooks } from "@/lib/catalog";
 import { absoluteUrl } from "@/lib/seo";
 
 /** Rebuilt at most hourly: new authors appear within the hour. */
@@ -54,6 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((c) => c.href.startsWith("/categories/"))
     .map((c) => ({ url: absoluteUrl(c.href), priority: 0.7 }));
 
+  const books = await getBooks();
   const bookPages: MetadataRoute.Sitemap = books.map((b) => ({
     url: absoluteUrl(`/books/${b.slug}`),
     priority: 0.8,
@@ -62,7 +62,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   let authorPages: MetadataRoute.Sitemap = [];
   try {
-    authorPages = (await readFirestoreAuthors())
+    authorPages = (await getAuthors())
       .filter(
         (a) =>
           a.status === "active" &&

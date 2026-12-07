@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
-import { useAuthors } from "@/components/providers";
+import { useAuthors, useBooks } from "@/components/providers";
 import { searchBooks, formatPKR, getAuthorName } from "@/lib/books";
 
 export function SearchOverlay({
@@ -16,10 +16,11 @@ export function SearchOverlay({
 }) {
   const [q, setQ] = useState("");
   const authors = useAuthors();
+  const books = useBooks();
   const router = useRouter();
   const results = useMemo(
-    () => searchBooks(q, authors).slice(0, 8),
-    [q, authors],
+    () => searchBooks(books, q, authors).slice(0, 8),
+    [books, q, authors],
   );
 
   useEffect(() => {

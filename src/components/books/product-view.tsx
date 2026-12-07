@@ -17,7 +17,7 @@ import { BookSection } from "@/components/books/book-section";
 import { RatingStars } from "@/components/books/rating-stars";
 import { Container } from "@/components/ui/container";
 import { Reveal } from "@/components/ui/reveal";
-import { useAuthors } from "@/components/providers";
+import { useAuthors, useBooks } from "@/components/providers";
 import { useStore } from "@/context/store-context";
 import { getReviewsForBook } from "@/data/reviews";
 import {
@@ -34,13 +34,17 @@ import Link from "next/link";
 export function ProductView({ book }: { book: Book }) {
   const { addToCart, toggleWishlist, isWishlisted } = useStore();
   const authors = useAuthors();
+  const books = useBooks();
   const [qty, setQty] = useState(1);
   const router = useRouter();
   const off = discountPercent(book);
   const author = findAuthor(book.authorId, authors);
   const reviews = getReviewsForBook(book.id);
-  const related = useMemo(() => relatedBooks(book, 4), [book]);
-  const also = useMemo(() => relatedBooks(book, 8).slice(4), [book]);
+  const related = useMemo(() => relatedBooks(books, book, 4), [books, book]);
+  const also = useMemo(
+    () => relatedBooks(books, book, 8).slice(4),
+    [books, book],
+  );
   const saved = isWishlisted(book.id);
   const soldOut = book.stock <= 0;
   function buyNow() {
@@ -207,10 +211,10 @@ export function ProductView({ book }: { book: Book }) {
               <ShieldCheck className="mt-0.5 h-4 w-4 text-gold" />
               Cash on delivery across Pakistan.
             </p>
-            <p className="flex items-start gap-3">
+            {/* <p className="flex items-start gap-3">
               <RotateCcw className="mt-0.5 h-4 w-4 text-gold" />
               Easy returns within 7 days if the copy is unused.
-            </p>
+            </p> */}
           </div>
         </Reveal>
       </Container>
