@@ -15,6 +15,7 @@ import {
   updateFirestoreAuthor,
 } from "@/lib/admin/firestore-authors";
 import { isFirebaseAdminConfigured } from "@/lib/firebase-admin";
+import { safeUrl } from "@/lib/security/input";
 import {
   deleteFirestoreOrder,
   isOrderStatus,
@@ -75,7 +76,7 @@ export async function POST(request: Request, ctx: Ctx) {
           typeof body.nameUrdu === "string" ? body.nameUrdu.trim() : undefined,
         bio: String(body.bio ?? ""),
         location: String(body.location ?? "Pakistan"),
-        image: typeof body.image === "string" ? body.image : undefined,
+        image: safeUrl(body.image) || undefined,
         coverTone:
           typeof body.coverTone === "string" ? body.coverTone : "#315264",
         status: body.status === "inactive" ? "inactive" : "active",
@@ -114,7 +115,7 @@ export async function POST(request: Request, ctx: Ctx) {
         slug,
         name: body.name.trim(),
         description: String(body.description ?? ""),
-        image: typeof body.image === "string" ? body.image : undefined,
+        image: safeUrl(body.image) || undefined,
         parentId: typeof body.parentId === "string" ? body.parentId : null,
         status: body.status === "inactive" ? "inactive" : "active",
         createdAt: now,
@@ -193,7 +194,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
           typeof body.nameUrdu === "string" ? body.nameUrdu.trim() : undefined,
         bio: String(body.bio ?? ""),
         location: String(body.location ?? ""),
-        image: typeof body.image === "string" ? body.image : undefined,
+        image: safeUrl(body.image) || undefined,
         coverTone:
           typeof body.coverTone === "string" ? body.coverTone : "#315264",
         status: body.status === "inactive" ? "inactive" : "active",

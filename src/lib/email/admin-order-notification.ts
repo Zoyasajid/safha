@@ -76,7 +76,7 @@ Customer
 Name: ${c.name}
 Email: ${c.email}
 Phone: ${c.phone}${c.emergencyPhone ? `\nEmergency phone: ${c.emergencyPhone}` : ""}
-Address: ${c.line1}, ${c.city} ${c.postalCode}
+Address: ${c.line1}, ${`${c.city} ${c.postalCode}`.trim()}
 
 Items
 ${itemLines}
@@ -98,7 +98,7 @@ Payment: ${payment}`;
     ${row("Email", c.email)}
     ${row("Phone", c.phone)}
     ${c.emergencyPhone ? row("Emergency phone", c.emergencyPhone) : ""}
-    ${row("Address", `${c.line1}, ${c.city} ${c.postalCode}`)}
+    ${row("Address", `${c.line1}, ${`${c.city} ${c.postalCode}`.trim()}`)}
   </table>
   <h3 style="margin:16px 0 6px">Items</h3>
   <table style="border-collapse:collapse;width:100%">

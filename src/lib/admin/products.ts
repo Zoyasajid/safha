@@ -1,5 +1,6 @@
 import { slugify } from "@/lib/admin/api";
 import type { AdminProduct } from "@/lib/admin/types";
+import { safeUrl } from "@/lib/security/input";
 
 export function emptyProduct(id: string, now: string): AdminProduct {
   return {
@@ -58,6 +59,10 @@ export function normalizeProduct(p: AdminProduct): AdminProduct {
   return {
     ...p,
     title: p.title.trim(),
+    // Only real links are kept as cover images.
+    images: (Array.isArray(p.images) ? p.images : [])
+      .map((image) => ({ ...image, url: safeUrl(image?.url) }))
+      .filter((image) => image.url),
     slug: p.slug.trim() || slugify(p.title),
     deal: Boolean(sale),
     salePrice: sale,
@@ -66,7 +71,7 @@ export function normalizeProduct(p: AdminProduct): AdminProduct {
   };
 }
 
-/** The storefront's book shape, as served by /api/books. */
+/** The storefront's book shape. */
 export function toBook(product: AdminProduct) {
   return {
     id: product.id,

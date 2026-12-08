@@ -32,12 +32,13 @@ export function CheckoutView() {
   const books = useBooks();
   const router = useRouter();
   const [city, setCity] = useState("Karachi");
+  // "Other city" in the list lets the customer type one that is not listed.
+  const [typingCity, setTypingCity] = useState(false);
   const [fullName, setFullName] = useState(user?.name ?? "");
   const [phone, setPhone] = useState("");
   const [emergencyPhone, setEmergencyPhone] = useState("");
   const [email, setEmail] = useState(user?.email ?? "");
   const [line1, setLine1] = useState("");
-  const [postalCode, setPostalCode] = useState("");
   const [payment, setPayment] = useState<PaymentMethod>("cod");
   const [onlinePayment, setOnlinePayment] =
     useState<OnlinePaymentMethod>("jazzcash");
@@ -131,8 +132,8 @@ export function CheckoutView() {
     if (line1.trim().length < 5) {
       nextErrors.line1 = "Enter your complete address.";
     }
-    if (!/^\d{5}$/.test(postalCode)) {
-      nextErrors.postalCode = "Enter a 5-digit postal code.";
+    if (!/^[\p{L}][\p{L} .'-]{1,59}$/u.test(city.trim())) {
+      nextErrors.city = "Enter your city name.";
     }
     setErrors(nextErrors);
     const firstError = Object.keys(nextErrors)[0];
@@ -151,9 +152,9 @@ export function CheckoutView() {
       ...(emergencyPhone ? { emergencyPhone } : {}),
       line1: line1.trim(),
       area: "",
-      city,
-      province: city === "Karachi" ? "Sindh" : "Pakistan",
-      postalCode,
+      city: city.trim(),
+      province: isKarachi(city) ? "Sindh" : "Pakistan",
+      postalCode: "",
       isDefault: false,
     };
     setSubmitting(true);
@@ -200,17 +201,6 @@ export function CheckoutView() {
         address,
       };
       placeOrder(order);
-      await fetch("/api/orders/confirmation", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerEmail: email,
-          customerName: fullName,
-          orderId: order.id,
-          total: order.total,
-          paymentMethod: order.paymentMethod,
-        }),
-      }).catch(() => undefined);
       router.push(`/account/orders/${order.id}`);
     } catch (error) {
       setSubmitError(
@@ -326,33 +316,46 @@ export function CheckoutView() {
                 <select
                   className="select"
                   autoComplete="address-level2"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
+                  value={typingCity ? "__other" : city}
+                  onChange={(e) => {
+                    const other = e.target.value === "__other";
+                    setTypingCity(other);
+                    updateField("city", setCity, other ? "" : e.target.value);
+                  }}
                 >
                   {CITIES.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
+                  <option value="__other">Other city (type below)</option>
                 </select>
+                {typingCity ? (
+                  <input
+                    id="checkout-city"
+                    className={`select mt-2 ${errors.city ? "!border-red-500 bg-red-50/40" : ""}`}
+                    autoComplete="address-level2"
+                    placeholder="Type your city"
+                    maxLength={60}
+                    value={city}
+                    onChange={(e) =>
+                      updateField("city", setCity, e.target.value)
+                    }
+                    aria-label="City name"
+                    aria-invalid={Boolean(errors.city)}
+                    autoFocus
+                    required
+                  />
+                ) : null}
+                {errors.city ? (
+                  <span className="mt-1.5 block text-xs text-red-700">
+                    {errors.city}
+                  </span>
+                ) : null}
                 <span className="mt-1.5 block text-xs text-ink-muted">
                   {isKarachi(city)
                   ? "Karachi delivery: Rs. 250, plus Rs. 50 per Rs. 1,000 of books."
                   : "Delivery outside Karachi: Rs. 300, plus Rs. 50 per Rs. 1,000 of books."}
                 </span>
               </label>
-              <Input
-                id="checkout-postalCode"
-                label="Postal code"
-                inputMode="numeric"
-                autoComplete="postal-code"
-                placeholder="75600"
-                maxLength={5}
-                value={postalCode}
-                onChange={(value) =>
-                  updateField("postalCode", setPostalCode, digitsOnly(value))
-                }
-                required
-                error={errors.postalCode}
-              />
             </div>
           </fieldset>
           <fieldset className="rounded-2xl border border-line bg-white/70 p-6">

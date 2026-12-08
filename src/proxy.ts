@@ -14,20 +14,44 @@ async function isAuthed(request: NextRequest) {
   const key = secretKey();
   if (!token || !key) return false;
   try {
-    await jwtVerify(token, key);
-    return true;
+    const { payload } = await jwtVerify(token, key, { algorithms: ["HS256"] });
+    return payload.sub === "admin";
   } catch {
     return false;
   }
 }
 
-export async function middleware(request: NextRequest) {
+/**
+ * A request that changes something must come from this site's own pages.
+ * Browsers send Origin on such requests; one from another site is refused, so
+ * a page elsewhere cannot act with a signed-in admin's cookie.
+ */
+function crossSite(request: NextRequest) {
+  if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return false;
+  const origin = request.headers.get("origin");
+  if (!origin) return request.headers.get("sec-fetch-site") === "cross-site";
+  const host =
+    request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  try {
+    return new URL(origin).host !== host;
+  } catch {
+    return true;
+  }
+}
+
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set(
     "x-admin-route",
     pathname.startsWith("/admin") ? "1" : "0",
   );
+  const isApi = pathname.startsWith("/api/admin");
+
+  if (isApi && crossSite(request)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   const authed = await isAuthed(request);
   const isLogin = pathname === "/admin/login";
   const isLoginApi = pathname === "/api/admin/auth/login";
@@ -44,7 +68,7 @@ export async function middleware(request: NextRequest) {
   }
 
   if (!authed) {
-    if (pathname.startsWith("/api/admin")) {
+    if (isApi) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const url = new URL("/admin/login", request.url);
@@ -52,7 +76,10 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  return NextResponse.next({ request: { headers: requestHeaders } });
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  // Admin screens hold customer details: never keep them in a shared cache.
+  response.headers.set("Cache-Control", "no-store");
+  return response;
 }
 
 export const config = {

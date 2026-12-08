@@ -25,7 +25,9 @@ export default function AdminLoginPage() {
     const data = await response.json();
     if (!response.ok) setError(data.error ?? "Unable to sign in.");
     else {
-      router.push(params.get("next") || "/admin");
+      // Only back to an admin screen: never to an address from the link.
+      const next = params.get("next") ?? "";
+      router.push(/^\/admin(\/[\w\-/]*)?$/.test(next) ? next : "/admin");
       router.refresh();
     }
     setBusy(false);
