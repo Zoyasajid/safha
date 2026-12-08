@@ -62,7 +62,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Safha — Bookshop in Karachi",
+    title: "Safha | Bookshop in Karachi",
     description: SITE.description,
     images: [DEFAULT_OG_IMAGE.url],
   },
