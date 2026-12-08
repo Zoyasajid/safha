@@ -6,6 +6,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { Container } from "@/components/ui/container";
 import { breadcrumbJsonLd } from "@/lib/structured-data";
 import { getAuthors, getBooks } from "@/lib/catalog";
+import { canOptimize } from "@/lib/image-hosts";
 
 export const dynamic = "force-dynamic";
 
@@ -67,7 +68,7 @@ export default async function AuthorsPage() {
                       alt={a.name}
                       fill
                       sizes="64px"
-                      unoptimized={!a.image.startsWith("/")}
+                      unoptimized={!canOptimize(a.image)}
                       className="object-cover object-top"
                     />
                   ) : (

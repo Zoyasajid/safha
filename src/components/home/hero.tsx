@@ -9,6 +9,7 @@ import { ArrowRight, Banknote, BookOpen, Search, Truck } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { useBooks } from "@/components/providers";
 import { getBookById } from "@/lib/books";
+import { canOptimize } from "@/lib/image-hosts";
 
 // Outer left → centre → outer right. Flat, front-on covers read best in the fan.
 const heroBookIds = [
@@ -104,8 +105,10 @@ export function Hero() {
                       src={book.coverImage}
                       alt={`${book.title} cover`}
                       fill
-                      priority={index === 2}
-                      unoptimized={!book.coverImage.startsWith("/")}
+                      // The front cover is what the visitor sees first.
+                      loading={index === 2 ? "eager" : "lazy"}
+                      fetchPriority={index === 2 ? "high" : "auto"}
+                      unoptimized={!canOptimize(book.coverImage)}
                       sizes="(max-width: 1024px) 40vw, 240px"
                       className="object-cover"
                     />

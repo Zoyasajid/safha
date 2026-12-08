@@ -14,6 +14,7 @@ import { Reveal, Stagger, staggerItem } from "@/components/ui/reveal";
 import { useAuthors } from "@/components/providers";
 import { motion } from "framer-motion";
 import { categories } from "@/data/categories";
+import { canOptimize } from "@/lib/image-hosts";
 
 const pillars = [
   {
@@ -152,7 +153,7 @@ export function AuthorShowcase() {
                       alt={a.name}
                       fill
                       sizes="96px"
-                      unoptimized={!a.image.startsWith("/")}
+                      unoptimized={!canOptimize(a.image)}
                       className="object-cover"
                     />
                   ) : (
