@@ -16,7 +16,6 @@ type Props = {
 };
 const fields = [
   ["title", "Book title", "text"],
-  ["slug", "Slug", "text"],
   ["shortDescription", "Short description", "text"],
   ["edition", "Edition", "text"],
   ["price", "Regular price (PKR)", "number"],
@@ -37,6 +36,10 @@ export function AdminProductForm({ product, authors, categories }: Props) {
   const [savedId, setSavedId] = useState(
     product && product.id !== "new-product" ? product.id : null,
   );
+  // A new author is typed here; it is saved with the book.
+  const [authorList, setAuthorList] = useState(authors);
+  const [addingAuthor, setAddingAuthor] = useState(false);
+  const [newAuthorName, setNewAuthorName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -55,12 +58,19 @@ export function AdminProductForm({ product, authors, categories }: Props) {
     const response = await fetch(endpoint, {
       method: savedId ? "PATCH" : "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify(
+        addingAuthor && newAuthorName.trim()
+          ? { ...form, newAuthorName: newAuthorName.trim() }
+          : form,
+      ),
     });
     const data = await response.json();
     if (!response.ok) setError(data.error ?? "Could not save product.");
     else {
       setForm(data.product);
+      if (data.author) setAuthorList((list) => [data.author, ...list]);
+      setAddingAuthor(false);
+      setNewAuthorName("");
       setSavedId(data.product.id);
       setSuccess(
         savedId
@@ -170,18 +180,39 @@ export function AdminProductForm({ product, authors, categories }: Props) {
             <label className="block text-sm font-medium text-slate-600">
               Author
               <select
-                value={form.authorId}
-                onChange={(e) => update("authorId", e.target.value)}
+                value={addingAuthor ? "__new" : form.authorId}
+                onChange={(e) => {
+                  const adding = e.target.value === "__new";
+                  setAddingAuthor(adding);
+                  if (!adding) update("authorId", e.target.value);
+                }}
                 className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5"
               >
                 <option value="">Select author</option>
-                {authors.map((author) => (
+                <option value="__new">+ Add a new author</option>
+                {authorList.map((author) => (
                   <option key={author.id} value={author.id}>
                     {author.name}
                   </option>
                 ))}
               </select>
             </label>
+            {addingAuthor ? (
+              <label className="mt-3 block text-sm font-medium text-slate-600">
+                New author name
+                <input
+                  value={newAuthorName}
+                  onChange={(e) => setNewAuthorName(e.target.value)}
+                  placeholder="e.g. Umera Ahmed"
+                  autoFocus
+                  className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5"
+                />
+                <span className="mt-1 block text-xs font-normal text-slate-400">
+                  Saved to Authors with the book. Add the photo and bio there
+                  later.
+                </span>
+              </label>
+            ) : null}
             <label className="mt-4 block text-sm font-medium text-slate-600">
               Category
               <select

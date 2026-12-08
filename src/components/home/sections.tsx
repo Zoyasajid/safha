@@ -152,6 +152,7 @@ export function AuthorShowcase() {
                       alt={a.name}
                       fill
                       sizes="96px"
+                      unoptimized={!a.image.startsWith("/")}
                       className="object-cover"
                     />
                   ) : (

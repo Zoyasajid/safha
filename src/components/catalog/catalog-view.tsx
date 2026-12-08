@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { SlidersHorizontal, X } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import { BookGrid } from "@/components/books/book-grid";
 import { useAuthors } from "@/components/providers";
 import { Container } from "@/components/ui/container";
@@ -44,9 +44,17 @@ export function CatalogView({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sort, setSort] = useState<SortValue>("featured");
   const [inStock, setInStock] = useState(false);
+  const [search, setSearch] = useState("");
 
   const filtered = useMemo(() => {
+    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
     const list = books.filter((b) => {
+      if (words.length) {
+        const text = [b.title, b.titleUrdu, getAuthorName(b.authorId, authors)]
+          .join(" ")
+          .toLowerCase();
+        if (!words.every((word) => text.includes(word))) return false;
+      }
       if (category !== "all" && !inCategory(b, category as CategorySlug))
         return false;
       if (author !== "all" && b.authorId !== author) return false;
@@ -56,13 +64,18 @@ export function CatalogView({
       return true;
     });
     return sortBooks(list, sort);
-  }, [books, category, author, language, maxPrice, sort, inStock]);
+  }, [books, authors, search, category, author, language, maxPrice, sort, inStock]);
 
   const authorIds = [...new Set(books.map((b) => b.authorId))];
   const authorName = (id: string) =>
     getAuthorName(id, authors);
 
   const activeFilters = [
+    search.trim() && {
+      key: "search",
+      label: `“${search.trim()}”`,
+      clear: () => setSearch(""),
+    },
     category !== "all" && {
       key: "category",
       label: categories.find((c) => c.slug === category)?.name ?? category,
@@ -91,6 +104,7 @@ export function CatalogView({
   ].filter(Boolean) as { key: string; label: string; clear: () => void }[];
 
   function clearAll() {
+    setSearch("");
     setCategory("all");
     setAuthor("all");
     setLanguage("all");
@@ -201,6 +215,17 @@ export function CatalogView({
           </label>
         </aside>
         <div>
+          <div className="relative mb-4">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={`Search in ${title}`}
+              aria-label={`Search books in ${title}`}
+              className="w-full rounded-full border border-line bg-white py-3 pl-11 pr-4 text-sm outline-none transition focus:border-gold"
+            />
+          </div>
           <div className="mb-4 flex items-center justify-between gap-3">
             <p className="text-sm text-ink-muted">
               {filtered.length === books.length
@@ -265,7 +290,7 @@ export function CatalogView({
                 No books match these filters
               </p>
               <p className="mt-2 text-sm text-ink-muted">
-                Try removing a filter or widening the price range.
+                Try another word, remove a filter or widen the price range.
               </p>
               <button
                 type="button"

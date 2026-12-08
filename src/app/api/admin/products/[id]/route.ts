@@ -9,6 +9,7 @@ import {
 import { normalizeProduct } from "@/lib/admin/products";
 import type { AdminProduct } from "@/lib/admin/types";
 import { db, refresh } from "@/lib/admin/cache";
+import { ensureAuthor } from "@/lib/admin/ensure-author";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -30,9 +31,11 @@ export async function PATCH(request: Request, ctx: Ctx) {
   const auth = await guardDb();
   if (!auth.ok) return auth.res;
   const { id } = await ctx.params;
-  const { action, ...patch } = (await request.json()) as Partial<AdminProduct> & {
-    action?: string;
-  };
+  const { action, newAuthorName, ...patch } =
+    (await request.json()) as Partial<AdminProduct> & {
+      action?: string;
+      newAuthorName?: string;
+    };
   const now = new Date().toISOString();
   try {
     if (action === "duplicate") {
@@ -52,6 +55,13 @@ export async function PATCH(request: Request, ctx: Ctx) {
       refresh("products");
       return NextResponse.json({ product: copy });
     }
+    // Only when the save says who the author is; a stock or price change
+    // carries no author and leaves it alone.
+    const author =
+      newAuthorName?.trim() || patch.authorId
+        ? await ensureAuthor(patch.authorId, newAuthorName)
+        : null;
+    if (author) patch.authorId = author.authorId;
     const updated = await updateFirestoreProduct(id, (current) =>
       normalizeProduct({
         ...current,
@@ -62,7 +72,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
     );
     if (!updated) return jsonError("Product not found.", 404);
     refresh("products");
-    return NextResponse.json({ product: updated });
+    return NextResponse.json({ product: updated, author: author?.created });
   } catch (error) {
     console.error("Failed to update product:", error);
     return jsonError("Unable to update product in Firebase.", 500);
