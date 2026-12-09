@@ -451,13 +451,17 @@ function StockMetric({
   );
 }
 function Status({ value }: { value: string }) {
-  const tone = /delivered|paid|active|approved|in_stock/i.test(value)
+  const tone = /delivered|^paid$|^active$|approved|in_stock/i.test(value)
     ? "bg-emerald-50 text-emerald-700"
-    : /pending|low|processing|confirmed/i.test(value)
+    : /pending|low|processing|confirmed|unpaid/i.test(value)
       ? "bg-amber-50 text-amber-700"
-      : /cancel|out|hidden|blocked|inactive/i.test(value)
+      : /cancel|out|hidden|blocked|inactive|failed/i.test(value)
         ? "bg-red-50 text-red-700"
-        : "bg-slate-100 text-slate-600";
+        : /returned|refunded/i.test(value)
+          ? "bg-violet-50 text-violet-700"
+          : /shipped/i.test(value)
+            ? "bg-sky-50 text-sky-700"
+            : "bg-slate-100 text-slate-600";
   return (
     <span
       className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}
@@ -1232,6 +1236,13 @@ function Records({
   );
 }
 
+/** An order in one of these is finished: its status shows as a tag. */
+const FINAL_ORDER_STATUSES: string[] = ["Delivered", "Cancelled", "Returned"];
+
+const PAYMENT_STATUSES = ["unpaid", "pending", "paid", "failed", "refunded"];
+/** A settled payment shows as a tag, like a finished order. */
+const FINAL_PAYMENT_STATUSES: string[] = ["paid", "refunded"];
+
 function Orders({
   orders,
   customers,
@@ -1242,6 +1253,11 @@ function Orders({
   mutate: (resource: string, method: string, body: unknown) => Promise<boolean>;
 }) {
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  // A finished order shows its status as a tag; "change" reopens the list.
+  const [reopenedId, setReopenedId] = useState<string | null>(null);
+  const [reopenedPaymentId, setReopenedPaymentId] = useState<string | null>(
+    null,
+  );
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [deleting, setDeleting] = useState(false);
   const visibleSelected = selectedIds.filter((id) =>
@@ -1423,26 +1439,72 @@ function Orders({
                           ? "Cash on delivery"
                           : order.onlinePaymentMethod || "Online payment"}
                       </p>
-                      <Status value={order.paymentStatus} />
+                      {FINAL_PAYMENT_STATUSES.includes(order.paymentStatus) &&
+                      reopenedPaymentId !== order.id ? (
+                        <div className="flex items-center gap-2">
+                          <Status value={order.paymentStatus} />
+                          <button
+                            type="button"
+                            onClick={() => setReopenedPaymentId(order.id)}
+                            className="text-[11px] text-slate-400 underline-offset-2 hover:text-slate-600 hover:underline"
+                          >
+                            change
+                          </button>
+                        </div>
+                      ) : (
+                        <select
+                          value={order.paymentStatus}
+                          onChange={(e) => {
+                            setReopenedPaymentId(null);
+                            void mutate("orders", "PATCH", {
+                              id: order.id,
+                              paymentStatus: e.target.value,
+                            });
+                          }}
+                          aria-label={`Payment status of order ${order.id}`}
+                          className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-semibold capitalize"
+                        >
+                          {PAYMENT_STATUSES.map((status) => (
+                            <option key={status} value={status}>
+                              {status}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </td>
                     <td className="px-5 py-4">
-                      <select
-                        value={order.status}
-                        onChange={(e) =>
-                          mutate("orders", "PATCH", {
-                            id: order.id,
-                            status: e.target.value,
-                          })
-                        }
-                        className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-semibold"
-                      >
-                        <option>{order.status}</option>
-                        {statuses
-                          .filter((s) => s !== order.status)
-                          .map((status) => (
-                            <option key={status}>{status}</option>
-                          ))}
-                      </select>
+                      {FINAL_ORDER_STATUSES.includes(order.status) &&
+                      reopenedId !== order.id ? (
+                        <div className="flex flex-col items-start gap-1">
+                          <Status value={order.status} />
+                          <button
+                            type="button"
+                            onClick={() => setReopenedId(order.id)}
+                            className="text-[11px] text-slate-400 underline-offset-2 hover:text-slate-600 hover:underline"
+                          >
+                            change
+                          </button>
+                        </div>
+                      ) : (
+                        <select
+                          value={order.status}
+                          onChange={(e) => {
+                            setReopenedId(null);
+                            void mutate("orders", "PATCH", {
+                              id: order.id,
+                              status: e.target.value,
+                            });
+                          }}
+                          className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-semibold"
+                        >
+                          <option>{order.status}</option>
+                          {statuses
+                            .filter((s) => s !== order.status)
+                            .map((status) => (
+                              <option key={status}>{status}</option>
+                            ))}
+                        </select>
+                      )}
                     </td>
                     <td className="px-5 py-4 text-right">
                       <button

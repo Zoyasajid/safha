@@ -111,9 +111,29 @@ export async function readFirestoreOrders(): Promise<AdminOrder[]> {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function updateFirestoreOrderStatus(
+const paymentStatusValues: PaymentStatus[] = [
+  "pending",
+  "unpaid",
+  "paid",
+  "failed",
+  "refunded",
+];
+
+export function isPaymentStatus(value: unknown): value is PaymentStatus {
+  return (
+    typeof value === "string" &&
+    paymentStatusValues.includes(value as PaymentStatus)
+  );
+}
+
+/**
+ * Changes an order's status, its payment status, or both. A cash-on-delivery
+ * order marked Delivered counts as paid (the courier collected the money),
+ * unless the same change sets the payment status itself.
+ */
+export async function updateFirestoreOrder(
   id: string,
-  status: OrderStatus,
+  change: { status?: OrderStatus; paymentStatus?: PaymentStatus },
 ) {
   if (!isFirebaseAdminConfigured()) {
     throw new Error("Firebase Admin credentials are not configured.");
@@ -125,8 +145,23 @@ export async function updateFirestoreOrderStatus(
     .get();
   const order = snapshot.docs[0];
   if (!order) return null;
-  await order.ref.update({ status });
-  return normalizeOrder(order.id, { ...order.data(), status });
+  const current = order.data();
+  const update: Record<string, string> = {};
+  if (change.status) update.status = change.status;
+  if (change.paymentStatus) {
+    update.paymentStatus = change.paymentStatus;
+  } else if (
+    change.status === "Delivered" &&
+    current.paymentMethod === "cod" &&
+    (current.paymentStatus === "unpaid" || current.paymentStatus === "pending")
+  ) {
+    update.paymentStatus = "paid";
+  }
+  if (Object.keys(update).length === 0) {
+    return normalizeOrder(order.id, current);
+  }
+  await order.ref.update(update);
+  return normalizeOrder(order.id, { ...current, ...update });
 }
 
 export async function deleteFirestoreOrder(id: string) {

@@ -19,7 +19,8 @@ import { safeUrl } from "@/lib/security/input";
 import {
   deleteFirestoreOrder,
   isOrderStatus,
-  updateFirestoreOrderStatus,
+  isPaymentStatus,
+  updateFirestoreOrder,
 } from "@/lib/admin/firestore-orders";
 import type {
   AdminCategory,
@@ -164,11 +165,23 @@ export async function PATCH(request: Request, ctx: Ctx) {
     id?: string;
   };
   if (resource === "orders") {
-    if (!body.id || !isOrderStatus(body.status)) {
+    const status = isOrderStatus(body.status) ? body.status : undefined;
+    const paymentStatus = isPaymentStatus(body.paymentStatus)
+      ? body.paymentStatus
+      : undefined;
+    if (
+      !body.id ||
+      (!status && !paymentStatus) ||
+      (body.status !== undefined && !status) ||
+      (body.paymentStatus !== undefined && !paymentStatus)
+    ) {
       return jsonError("A valid order id and status are required.");
     }
     try {
-      const item = await updateFirestoreOrderStatus(body.id, body.status);
+      const item = await updateFirestoreOrder(body.id, {
+        status,
+        paymentStatus,
+      });
       if (!item) return jsonError("Order not found.", 404);
       refresh(resource as CachedList);
       return NextResponse.json({ item });
