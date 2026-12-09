@@ -12,8 +12,8 @@ export function Footer() {
             {SITE.nameUrdu}
           </p>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-cream/70">
-            A curated bookshop for Karachi — authentic editions, considered
-            taste, and delivery that respects your time.
+            A curated bookshop for Karachi authentic editions, considered taste,
+            and delivery that respects your time.
           </p>
         </div>
         <div>

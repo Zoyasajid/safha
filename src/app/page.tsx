@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     path: "/",
   }),
   // The home page uses the full title, without the site-name suffix.
-  title: { absolute: "Safha — Bookshop in Karachi | Urdu & English Books" },
+  title: { absolute: "Safha Bookshop in Karachi | Urdu & English Books" },
 };
 
 export default async function HomePage() {

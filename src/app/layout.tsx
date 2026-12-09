@@ -13,6 +13,7 @@ import { getAuthors, getBooks } from "@/lib/catalog";
 import { SITE } from "@/lib/constants";
 import { DEFAULT_OG_IMAGE, isSiteIndexingEnabled, SITE_URL } from "@/lib/seo";
 import "./globals.css";
+import { WhatsAppButton } from "@/components/layout/whatsapp-button";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -168,6 +169,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {!isAdmin && <Header />}
           <main className="flex-1">{children}</main>
           {!isAdmin && <Footer />}
+          {!isAdmin && <WhatsAppButton />}
         </Providers>
       </body>
     </html>

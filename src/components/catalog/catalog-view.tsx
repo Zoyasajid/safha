@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { BookGrid } from "@/components/books/book-grid";
+import { BookRequest } from "@/components/catalog/book-request";
 import { useAuthors } from "@/components/providers";
 import { Container } from "@/components/ui/container";
 import { categories } from "@/data/categories";
@@ -64,11 +65,20 @@ export function CatalogView({
       return true;
     });
     return sortBooks(list, sort);
-  }, [books, authors, search, category, author, language, maxPrice, sort, inStock]);
+  }, [
+    books,
+    authors,
+    search,
+    category,
+    author,
+    language,
+    maxPrice,
+    sort,
+    inStock,
+  ]);
 
   const authorIds = [...new Set(books.map((b) => b.authorId))];
-  const authorName = (id: string) =>
-    getAuthorName(id, authors);
+  const authorName = (id: string) => getAuthorName(id, authors);
 
   const activeFilters = [
     search.trim() && {
@@ -226,12 +236,7 @@ export function CatalogView({
               className="w-full rounded-full border border-line bg-white py-3 pl-11 pr-4 text-sm outline-none transition focus:border-gold"
             />
           </div>
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <p className="text-sm text-ink-muted">
-              {filtered.length === books.length
-                ? `${books.length} ${books.length === 1 ? "book" : "books"}`
-                : `Showing ${filtered.length} of ${books.length} books`}
-            </p>
+          <div className="mb-4 flex items-center justify-end gap-3">
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -303,6 +308,7 @@ export function CatalogView({
           ) : (
             <BookGrid books={filtered} />
           )}
+          <BookRequest className="mt-10" />
         </div>
       </Container>
     </div>

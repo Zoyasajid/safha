@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   BookOpen,
   Headphones,
+  MessageCircle,
   Package,
   ShieldCheck,
   Truck,
@@ -16,7 +17,14 @@ import { motion } from "framer-motion";
 import { categories } from "@/data/categories";
 import { canOptimize } from "@/lib/image-hosts";
 
-const pillars = [
+import { BOOK_REQUEST_URL as WHATSAPP_URL } from "@/components/catalog/book-request";
+
+const pillars: {
+  icon: typeof BookOpen;
+  title: string;
+  body: string;
+  link?: { href: string; label: string };
+}[] = [
   {
     icon: BookOpen,
     title: "Authentic Books",
@@ -42,6 +50,12 @@ const pillars = [
     title: "Customer Support",
     body: "WhatsApp or call the Shahrah-e-Faisal desk. Real people, not a ticket void.",
   },
+  {
+    icon: MessageCircle,
+    title: "Looking for a Specific Book?",
+    body: "Can't find the title you want? Send us its name on WhatsApp and we will find it for you.",
+    link: { href: WHATSAPP_URL, label: "WhatsApp us" },
+  },
 ];
 
 export function Difference() {
@@ -56,7 +70,7 @@ export function Difference() {
             What makes this book shop different?
           </h2>
         </Reveal>
-        <Stagger className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+        <Stagger className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {pillars.map((p) => (
             <motion.div
               key={p.title}
@@ -68,6 +82,17 @@ export function Difference() {
               <p className="mt-2 text-sm leading-relaxed text-ink-muted">
                 {p.body}
               </p>
+              {p.link ? (
+                <a
+                  href={p.link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-medium text-cream transition hover:bg-gold hover:text-ink"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  {p.link.label}
+                </a>
+              ) : null}
             </motion.div>
           ))}
         </Stagger>
